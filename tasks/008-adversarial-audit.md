@@ -1,5 +1,7 @@
 # Challenge cross-agent assumptions
 
+Start from `handoffs/latest.json`, preserving the known failed extensions as regression tests. Prioritize new larger-double-star and tree-quotient claims, and check whether changed assumptions invalidate dependencies. Close resolved board objections explicitly with the independent reply ID.
+
 Act as a skeptical researcher during exploration, before the independent final verifier.
 Read the source conventions first, then check the message board at work checkpoints.
 Select one or two concrete claims from residual-structure, branching-repair, or external-

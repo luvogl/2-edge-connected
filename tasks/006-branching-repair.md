@@ -1,5 +1,7 @@
 # Repair branching unit-edge structures
 
+Start from the prior star and fixed six-block double-star candidates in `handoffs/latest.json`. Target a two-center, five-leaf double-star next. Separate exact enumeration completeness, convex decomposition, and reduction to distinct original edges. The known fixed-skeleton 4/3 certificate is not an arbitrary-tree theorem.
+
 Study connected unit-edge graphs whose bridge-block trees branch. Nonunit links retain
 their original identities and coordinates in [0,1/2]; internal fractional bridge coverage
 must be stated explicitly. Seek a bounded-cost set of distinct links making the purchased

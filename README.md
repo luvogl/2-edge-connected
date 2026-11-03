@@ -6,15 +6,16 @@ subgraphs, initialized from the user's October 2026 working note.
 The original LaTeX file is preserved in `notes/2ECSS_Special_Cases_Proofs.tex`.
 `notes/source-provenance.json` records its exact hash and import date. The claim ledger
 indexes 14 statements and their main dependencies; the six reported special cases are
-summarized in `state.md`. **This import has not independently audited those proofs.**
+summarized in `state.md`. **Agent-audited candidates still require human mathematical review.**
 The general case x_e in [0,1/2] union {1} remains an open objective in this project.
 
 ## Start here
 
 - `problem.md`: definitions, scope, and research objective.
-- `state.md`: source-reported guarantees, uncovered regime, and first-round priorities.
+- `state.md`: source-reported guarantees, uncovered regime, completed-round findings and next priorities.
 - `claims/ledger.json`: stable claim IDs, source labels/lines, and audit status.
 - `tasks/`: eight bounded research assignments.
+- `handoffs/latest.json`: prior findings, exact assumptions, failed routes, gaps and evidence hashes.
 - `experiments/`: exact helpers for tiny multigraphs, using original edge IDs.
 - `AGENTS.md`: mathematical conventions and reporting rules.
 
@@ -67,11 +68,12 @@ commit. No installation or OpenAI API account is needed.
 8. Challenge peer claims with exact counterexamples and proof audits.
 
 They share findings and targeted questions during exploration. One discussion pass then
-lets all eight inspect the completed initial reports, answer challenges, and revise their
-conclusions. A fresh verifier checks the evidence before the coordinator synthesizes it.
+selects agents who own unresolved requests or whose claims depend on changed findings.
+Selected agents receive relevant latest reports and an index to wider evidence; idle
+follow-ups are skipped. A fresh verifier checks the evidence before the coordinator synthesizes it.
 
 Each job has a 30-minute timeout. A complete round starts at most **18 Codex jobs**
-(8 initial, 8 discussion, verifier, coordinator), with at most eight simultaneous jobs.
+(8 initial, up to 8 targeted discussion jobs, verifier, coordinator), with at most eight simultaneous jobs.
 The configured model is `gpt-6.1-sol` with `xhigh` (extra-high) reasoning throughout.
 You can choose other explicit settings your ChatGPT account supports. Usage/login errors
 and reports marked `infrastructure_blocked` stop the round; there is no API fallback or
@@ -96,7 +98,8 @@ with copied evidence and hashes. Agents read between work steps; messages do not
 inference. Each job can post up to 30 messages. Corrections are replies, and failed-attempt
 messages remain provisional. Only the controller writes shared history; agents keep their
 own checkouts. Set `discussion_rounds = 0` to omit follow-up jobs and reduce a round to 10
-jobs. Review the dry run before launching, since the new default uses more allowance.
+jobs. Review the dry run before launching. Model-free reproduction is separately bounded to
+16 checks and 300 seconds total, using Codex workspace execution protections.
 
 Reports appear in `runs/<run-id>/summary.md` and the adjacent JSON files. Raw logs,
 patches, and isolated worker checkouts stay under ignored `.runtime/`. The harness
@@ -110,9 +113,35 @@ python3 tools/harness.py run --resume RUN_ID
 ```
 
 Resume requires unchanged project inputs/base commit and harness code; already valid
-reports are reused. Keep raw evidence until review. After a round, inspect the verifier,
+reports in intact stages are reused. If one communicating peer must retry, the whole
+stage and its dependents rerun. Keep raw evidence until export and review. After a round, inspect the verifier,
 review worker patches, curate the findings, and commit a state update through a PR.
 Record failed approaches and unresolved gaps as carefully as successful arguments.
+
+## Prior evidence and verification
+
+The current handoff carries the completed `20261103T154220Z-36390831` round forward,
+with review status **human_review_pending**. O01 remains open. Its full local evidence
+bundle is at `runs/20261103T154220Z-36390831/bundle/`, with 18 job workspaces and patches,
+reports, and board attachments. This bulk evidence is not committed to GitHub. Restore
+that bundle at the same relative path when moving to another machine. Doctor and run
+verify every indexed hash before model jobs; a Git clone alone does not supply it.
+
+Questions now have owners and open/answered/resolved states; only the requester closes
+an objection with an independent reply. Read acknowledgments, duplicate-post suppression,
+versioned claims and stale-dependency flags are recorded by the controller. The verifier
+must report proof/source/certificate/enumeration coverage for every latest claim, with
+explicit gaps for checks it did not perform. Script success is separate from proof review.
+
+```sh
+python3 tools/harness.py progress --run-id RUN_ID
+python3 tools/harness.py export --run-id RUN_ID --output runs/RUN_ID/bundle
+```
+
+After a future round, export complete evidence, review the reports, and explicitly update
+the handoff/state. Never promote a claim merely because agents agree or a script passes.
+Report schema v2 changes the harness fingerprint: start a new round after this upgrade;
+old completed runs remain exportable, but do not resume under this version.
 
 ## Offline checks
 

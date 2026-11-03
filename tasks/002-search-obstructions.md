@@ -1,21 +1,18 @@
-# Test the cheap-tree extension
+# Test new repair targets against the preserved obstructions
 
-Search a deliberately bounded family of small loopless multigraphs with nonnegative
-rational costs and a specified feasible x in [0,1/2] union {1}. Focus on points with
-L > 0, 0 < f <= L/10, and at least one bridge in (V,F). The 1/10 threshold is an
-explicit experimental cutoff, not a hypothesis imported from the note. Investigate
-whether this family contains points with no underlying-edge-disjoint tree pair
-of total cost <= 2L.
+Start from `handoffs/latest.json` and its portable evidence. The previous round already
+found a small-unit-cost, LP-optimal cheap-tree-pair obstruction and the stronger failure
+of a universal 2L+C*f bound. Preserve those as regression cases; do not spend the new
+round rediscovering the same extension failure. This does not refute O01.
 
-The unrestricted extension is already false for a unit-valued triangle (a fixture
-in the project tests); rediscovering that does not address the small-unit-cost regime.
-No tree-pair theorem for this residual family is asserted by the note. Preserve
-original edge IDs. Verify all cut inequalities exactly and compute/explain the minimum
-cost tree pair by exhaustive enumeration only on suitably small graphs. Infeasibility
-of the LP or violation of the coordinate restriction disqualifies a proposed example.
+Choose one concrete new target posted by branching-repair or external-coverage: the
+larger double-star repair bound, or cost-bounded compatible selection on a tree quotient.
+State the tested inequality and exact hypotheses before searching. If peers have not
+posted yet, investigate a two-center, five-leaf double-star extension of the fixed
+six-block certificate. Do not assume the old fixed-skeleton proof extends.
 
-Use a deterministic, finite search with stated limits and seed, without installing a
-solver. The project provides tiny exact helpers in `experiments/small_graphs.py`.
-Save the search script and, if found, a compact instance and independently checkable
-certificate. An obstruction to the cheap-tree route is not a counterexample to a
-sub-two approximation theorem. If no obstruction is found, state the search bounds.
+Use a deterministic finite search with explicit limits and seed, nonnegative rational
+costs, original edge IDs, and exact cut checks. Respect the mixed-coordinate restriction.
+Use installed tools only. Save a compact instance, script and independently checkable
+certificate for a failure; if none appears, state the finite search bounds. Register a
+small assertion-bearing reproduction check in the final report.

@@ -1,5 +1,7 @@
 # Audit the bounded two-arborescence ingredient
 
+Start from `handoffs/latest.json` and its cited Schrijver statements. Independently settle remaining citation/capacity gaps and assess uses of the root-dependent saving. That saving is not a uniform constant improvement in n.
+
 Audit C09 and its 2L-f baseline. Find the exact primary-source result needed to obtain
 two arc-disjoint rooted spanning out-arborescences at bounded cost from the symmetric
 fractional lift, including unit arc capacities. Separate covering integrality without

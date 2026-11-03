@@ -1,5 +1,7 @@
 # Unit-edge bridges in the residual regime
 
+Start from the prior path and supplied-pairing candidates in `handoffs/latest.json`. Focus on cycle groupings when no qualifying partner matching exists. Keep the old path result as an input with its explicit hypotheses, rather than repeating its discovery.
+
 Study feasible x in [0,1/2] union {1} whose unit-edge graph has bridges. Use the
 source's contraction argument and 2L-f baseline as conditional ingredients, with
 their hypotheses recorded, and identify exactly why they do not settle this case.

@@ -11,6 +11,10 @@ max_parallel = 8
 timeout_seconds = 1800
 message_board = true
 discussion_rounds = 1
+discussion_mode = "targeted"
+handoff_file = "handoffs/latest.json"
+verification_budget_seconds = 300
+max_reproduction_checks = 16
 max_messages_per_job = 30
 # Requested research configuration: GPT-6.1 Sol, extra-high reasoning.
 model = "gpt-6.1-sol"

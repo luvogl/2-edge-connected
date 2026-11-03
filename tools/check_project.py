@@ -38,6 +38,15 @@ def check(root: Path) -> None:
     for name in paths:
         path = (root / name).resolve()
         assert path.is_relative_to(root.resolve()) and path.is_file(), f"Missing or external project input: {name}"
+    if config.get("handoff_file"):
+        handoff_path = (root / config["handoff_file"]).resolve()
+        assert handoff_path.is_relative_to(root.resolve()), "External handoff path"
+        handoff = json.loads(handoff_path.read_text())
+        assert handoff["review_status"] in {"human_review_pending", "human_reviewed"}
+        assert re.fullmatch(r"[0-9a-f]{64}", handoff["bundle_sha256"]), "Missing evidence bundle hash"
+        assert handoff["claims"] and handoff["next_steps"], "Handoff must preserve findings and open work"
+        assert not Path(handoff["bundle"]).is_absolute(), "Bundle path must be portable"
+        # The bulk local bundle is checked at launch, not required by GitHub CI.
     pin = (root / "harness-version.txt").read_text().strip()
     assert re.fullmatch(r"[0-9a-f]{40}", pin), "Harness must be pinned to a full Git commit"
 

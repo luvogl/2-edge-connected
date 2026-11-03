@@ -5,9 +5,11 @@ Focus on termination/base cases of decomposition at two-edge cuts, coincident po
 virtual edges, lifting/gluing, which original edges may be charged in full, and the
 polynomial construction claim. Check small multigraph edge cases when useful.
 
-The cited external paper has not been retrieved or verified by this scaffold. If you
-cannot inspect the precise theorem with available tools, keep that dependency explicitly
-conditional. Distinguish an actual flaw, an omitted case, and an incomplete explanation.
+The previous round retrieved Haddadan–Newman and checked the applicability of its
+Theorem 1.1, including parallel inputs and single-use outputs; it did not reconstruct
+the full published proof. Start from `handoffs/latest.json` and its preserved foundation
+and verifier evidence. Focus on the remaining virtual-edge bookkeeping and boundary-case
+review; keep any source dependency you cannot inspect explicitly conditional. Distinguish an actual flaw, an omitted case, and an incomplete explanation.
 
 Deliver a step-by-step audit in `proofs/pruning-audit.md` and a structured final report.
 Name the first unsupported step, or explain the checks supporting each step. Do not

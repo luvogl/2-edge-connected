@@ -1,8 +1,8 @@
-# Initial research state
+# Research state
 
 Imported on 2026-11-03 from the user's October 2026 working note
 `notes/2ECSS_Special_Cases_Proofs.tex`. The note is preserved byte-for-byte, with a SHA-256
-record in `notes/source-provenance.json`. This scaffold has not audited the mathematics.
+record in `notes/source-provenance.json`. The imported ledger remains source-reported. Agent audits from completed rounds are summarized below and still require human review.
 
 ## Reported special cases
 
@@ -36,7 +36,7 @@ This describes a gap in the current approach; the scaffold asserts neither that 
 regime is empty nor that it contains a counterexample to any approximation guarantee.
 Arc-disjoint rooted arborescences cannot substitute for the required undirected tree pair.
 
-## First round
+## Original first-round priorities
 
 1. Audit the two-edge-cut pruning proof (C05), including the exact external uniform-cover
    statement (C04); report unverified source hypotheses rather than assuming them.
@@ -45,5 +45,35 @@ Arc-disjoint rooted arborescences cannot substitute for the required undirected 
 3. Analyze the structure of unit-edge bridges and propose one precisely stated repair
    lemma or a concrete obstruction in the residual regime.
 
-No research round has been run. Agent reports will be saved separately, reviewed, and
-then used for an explicit update of this file.
+## Completed round and next-round handoff
+
+Round `20261103T154220Z-36390831` completed eight exploration jobs, eight discussion
+jobs, a verifier, and a coordinator. Its findings are recorded in `handoffs/latest.json`,
+with exact assumptions, scoped refutations, unresolved gaps, and evidence hashes.
+Review status: **human review pending**. O01 remains open. This state update records
+agent-reported findings; it does not independently certify them or promote the ledger.
+
+Candidate results include repaired pruning boundary cases, the unit-capacitated branching
+argument, path/star repair, and a 4/3 certificate for the fixed six-block double-star
+skeleton {01,02,03,14,15}. The latter is not a result for arbitrary trees. External
+coverage results characterize lifting compatibility and give a restricted two-component
+cost bound; general affordable compatible rounding remains open.
+
+The cheap-tree-pair extension fails even at an LP-optimal point with small positive
+unit-edge cost. This refutes that route, not the sub-two approximation objective.
+Other scoped failures include arbitrary quotient lifting, incidence-only tests,
+selected-only repair credit, automatic pairing, and extended half-integrality.
+The branching-repair quotient bound was corrected to require surviving coordinates
+at most 1/2; retain that hypothesis in every use.
+
+Next work should prioritize larger double-star skeletons, cost-bounded compatible
+rounding on a tree quotient, and cycle groupings when partner matching fails. Review
+pruning virtual-edge bookkeeping, the fixed-matrix certificate's completeness, and
+exact external theorem citations before promoting any candidate. The previous verifier
+did not rerun every large experiment; successful completion is not complete verification.
+
+The portable bundle is at `runs/20261103T154220Z-36390831/bundle/`; it preserves all
+18 completed job workspaces, reports and patches, plus the board evidence. Its manifest
+hash is pinned in the handoff. It is a local evidence artifact, not part of Git history.
+Restore this bundle at the same project-relative location on another machine before
+starting a new round. The harness verifies its hashes before any model jobs start.

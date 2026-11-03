@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "source_run": "20261103T154220Z-36390831",
+  "review_status": "human_review_pending",
+  "summary": "O01 remains open. The round supplies corrected candidate foundation arguments, restricted repair lemmas, and exact obstructions to several extensions. Revised discussion reports supersede earlier hypotheses and pending-objection notes. No imported approximation theorem was refuted or certified. Source, ledger, and state remain unchanged; state edits below are recommendations only.",
+  "bundle": "runs/20261103T154220Z-36390831/bundle",
+  "bundle_sha256": "19a60926086449bae991665959774c2b9274d18eee5f54da1d0eaa84600bedbf",
+  "provenance": {
+    "base_commit": "0d6b96292166bca6c0be97fe7653eff40292d335",
+    "harness_version": "0.2.0",
+    "coordinator_report_sha256": "98dd43dfedaf9f030db93b34073a76729c66fff533bafc871d3f482d4b45d470",
+    "verifier_report_sha256": "62066d2342754a252ce9a809d6fc0c12271a44e7c99d5c31c3f7298e08aa3d4f",
+    "coordinator_handoff_sha256": "f7c42095612a89980636da89c07cfb2f8140c88e21a950f1d3f1d63dfaa17036"
+  },
+  "evidence_base": "jobs/coordinator/workspace",
+  "claims": [
+    {
+      "id": "HANDOFF-FOUNDATIONS",
+      "statement": "C01–C03 and C09–C14 retain candidate arguments under their original hypotheses, with explicit capacity, input, and lifting conditions.",
+      "status": "candidate",
+      "assumptions": [
+        "Finite nonempty loopless undirected multigraph; nonnegative rational costs; distinct original parallel edges purchased at most once. Singleton outputs are empty.",
+        "x(delta(U))>=2 and 0<=x<=1; L=c^T x is a specified feasible-point cost. F={e:x_e=1}, f=c(F), D_x and K(D) retain the note's definitions.",
+        "C01–C03 require x<=1/2; C10 requires f>=delta_0*L for fixed delta_0>0; C11 requires bridgeless F-components and the surviving half-bound; C14 requires an underlying-edge-disjoint tree pair costing <=2L. Algorithms reading x/F require exact input."
+      ],
+      "evidence": [
+        "C01–C03 / lem:two-trees, lem:matching, thm:halfbounded: a tree point b<=x fits two graphic layers coupled by capacity one per ORIGINAL edge. Hall exchange and a prescribed-parity join, combined by symmetric difference, give ordinary-set cost a+d(J)<=a+L/2+b/4<=7L/4.",
+        "C09 / lem:arborescence: the symmetric lift costs 2(L-f) after zeroing F. Distinct arcs entering one shore have distinct underlying originals, so projection plus F costs <=2L-f. The explicit bounded hull is Schrijver Cor.53.6a, system 53.25, p.914; minimum-cost construction is Thm.53.10, p.921. [Schrijver Part V](https://www.lamsade.dauphine.fr/~cornaz/Enseignement/M2_MODO/DATA/B5.PDF). C10 / cor:expensive-unit follows; C11 / cor:unit-bridgeless uses split-component versus quotient cuts.",
+        "C12–C14 / lem:doubled, lem:sample, thm:two-tree-195: disjoint two-cut pairs contract to a doubled tree. Sampled bypasses preserve every cut; refund probability >=3(2-x_a-x_b)/16 gives the sampling bound. Comparing 2L-nu/8 and 15L/8+3nu/16 gives 39L/20 at nu=2L/5.",
+        "Board #87/#94/#99; experiments/coordinator/upstream/verifier/proofs/verifier-audit.md. Root refinement for n>=2: deleting arcs entering r saves q(r)=sum(non-F incident c_e*x_e), giving 2L-f-max q(r)<=(2-2/n)L-(1-2/n)f."
+      ],
+      "gaps": [
+        "Published optimization primitives remain external dependencies; they were not newly implemented/formalized. C12–C14 received direct verifier source tracing, without a dedicated upstream specialist. Root saving is not uniform in n."
+      ]
+    },
+    {
+      "id": "HANDOFF-PRUNING",
+      "statement": "C04's applicability was checked; C05 has a candidate reduction with explicit small-order cases, and C06–C08 follow conditionally.",
+      "status": "candidate",
+      "assumptions": [
+        "C05 input is connected and bridgeless under the common edge/cost conventions; accept C04 as a published external theorem.",
+        "C06 assumes every positive coordinate outside K(D_x) is >=a>0; C07 uses coordinates {0,1/2,1}; C08 requires every positive coordinate >=4/9."
+      ],
+      "evidence": [
+        "C04 / thm:HN matches [Haddadan–Newman Theorem 1.1, p.3, and Section 2, p.6](https://arxiv.org/pdf/1811.09906v3): constructive 7/8 domination, parallel inputs, and single-use subgraph outputs. Cost-independent domination permits zero-cost virtual edges.",
+        "C05 / lem:pruning: every child cut lifts with identical cardinality, preserving inherited K-membership. Gluing restores two crossings; fully charged originals R lie in K(D), giving c(R)+7c(E-R)/8. Return empty on singleton leaves; two-vertex leaves use the two cheapest CURRENT edges, including virtuals. Remove virtuals only at their creating glue; recursion has <=2n-1 nodes. Board #79/#81.",
+        "C06–C08 / lem:floor, cor:halfintegral, cor:four-ninths: support two-cuts force both coordinates to one; the remaining coordinate floor gives 7/4 and 63/32. Evidence: experiments/coordinator/upstream/foundation-audit-discussion-1/proofs/pruning-audit.md."
+      ],
+      "gaps": [
+        "The source omitted the singleton boundary case; the audit repairs it. The complete external HN proof was not reconstructed. Human review should examine inherited virtual-edge bookkeeping before promotion."
+      ]
+    },
+    {
+      "id": "HANDOFF-REPAIRS",
+      "statement": "New restricted candidate repairs handle additional instances, without establishing general mixed-coordinate rounding.",
+      "status": "candidate",
+      "assumptions": [
+        "For internal repair, L=f+A+B, with A ALL internal nonunit fractional cost and B all intercomponent fractional cost; each unit bridge has internal coverage >=theta>0.",
+        "Every 7B/4 quotient consequence requires C03 and surviving coordinates <=1/2. Purchased groups must actually be internally bridgeless before contraction."
+      ],
+      "evidence": [
+        "UB-PATH: forward interval arcs and free backward arcs give monotone shortest distances; weighted coverage bounds a distinct-link path cover by A/theta. Total <=f+A/theta+7B/4, uniformly below 2L for fixed theta>1/2. Connected spanning F supplies theta=1 and cost <=L.",
+        "BR-STAR: tight-row rank/incidence counting forces fractional odd cycles; rotated covers give 4A/(3theta). BR-DOUBLE5 adds exactly skeleton {01,02,03,14,15}: support rank <=5 makes 15,503 bases exhaustive; all 137 vertices have exact 4z/3 cover mixtures. The nonnegative recession cone extends to every feasible z. Choosing one original proportionally within each selected type preserves marginals. Total <=f+4A/(3theta)+7B/4; fixed theta>2/3 suffices.",
+        "UB-PAIR: a SUPPLIED matching must cover every bridged component, give every leaf partner mass >=theta>1/2, and every pair mass >=2theta. Unit-capacity bipartite circulation makes each paired union bridgeless for P/theta. With disjoint L=f+A+P+B, total <=f+P/theta+7B/4.",
+        "Board #77/#78/#83/#88/#92/#97; experiments/coordinator/upstream/residual-structure-discussion-1/proofs/unit-bridge-structure.md; experiments/coordinator/upstream/branching-repair-discussion-1/proofs/double-star-certificate.md."
+      ],
+      "gaps": [
+        "Disconnected F may have zero internal coverage. No arbitrary-tree repair bound or universal qualifying pairing is proved. BR-DOUBLE5 is a candidate exhaustive certificate for one fixed skeleton, requiring human review."
+      ]
+    },
+    {
+      "id": "HANDOFF-EXTERNAL",
+      "statement": "The lost cuts are now characterized precisely; only restricted cost-bounded compatible selection is established.",
+      "status": "candidate",
+      "assumptions": [
+        "EC-PC uses connected purchased internal components and a selected 2EC quotient, retaining original attachment endpoints.",
+        "EC-TWO requires exactly two F-components and exclusively external positive nonunit support. EC-TREE-CUT requires external-only support with a tree as its simple quotient."
+      ],
+      "evidence": [
+        "Residual demand is max(0,2-|delta_F(U)|). Demand-one cuts split one component at a bridge and may append arbitrary whole components. EC-PC: each remaining bridge needs opposite-shore attachments through ONE connected component of Q-C; external excursions prove necessity and sufficiency.",
+        "EC-TWO: meeting bridge-tree leaves and selecting >=2 distinct links bypasses every bridge through the other connected component. Bipartite circulation rounds within external budget B, giving cost <=L. EC-TREE-CUT instead characterizes feasibility by bundle mass >=2 and, for each internal bridge, sum over neighbors of the smaller shore-attachment mass >=1; it supplies no rounding guarantee.",
+        "Board #31/#39/#55/#85/#91/#93; experiments/coordinator/upstream/external-coverage-discussion-1/proofs/external-coverage.md."
+      ],
+      "gaps": [
+        "General affordable compatible selection remains open; compatibility tests alone do not bound cost."
+      ]
+    },
+    {
+      "id": "EXT-CHEAP-TREES-AND-ADDITIVE",
+      "statement": "Mixed-coordinate feasibility with small positive f does not universally supply a tree pair costing <=2L, or <=2L+C*f for any fixed finite C.",
+      "status": "refuted",
+      "assumptions": [
+        "Four vertices; unit path p01,p12,p23 costs epsilon per original; three distinct cost-one 03 originals have x=1/3; cost-one diagonal d02 has x=0; 0<epsilon<=1/27."
+      ],
+      "evidence": [
+        "A cut crossing one path edge also crosses all 03 links; other cuts cross >=2 units. Thus f=3epsilon and L=1+3epsilon. Cut {1} forces two unit variables to one; cut {3} proves this L is LP-optimal. F plus one 03 original attains the same integral cost.",
+        "Two disjoint trees require six originals, at most three cheap, so minimum cost is 3+3epsilon, attained by {p01,d02,b03_0} and {p12,p23,b03_1}. At epsilon=1/100 this is 303/100>2L=206/100. Excess 1-3epsilon stays positive while C*f tends to zero.",
+        "Board #32/#35/#80; experiments/coordinator/upstream/obstruction-search-discussion-1/experiments/certificates/tree-obstruction-optimal.json. The all-positive variant x_d02=1/6 has feasible NONOPTIMAL L=359/300."
+      ],
+      "gaps": [
+        "This refutes the extension only. C01, C14, and O01 are not refuted; the primary example has LP=integer optimum."
+      ]
+    },
+    {
+      "id": "HANDOFF-FAILED-EXTENSIONS",
+      "statement": "Arbitrary quotient lifting, local incidence alone, selected-only repair credit, automatic pairing, extended half-integrality, and coefficient-one external rounding beyond two components are false general extensions.",
+      "status": "refuted",
+      "assumptions": [
+        "Separate exact constructions satisfy their stated bounded-cut and single-use original-edge assumptions; they target routes, not imported approximation statements."
+      ],
+      "evidence": [
+        "AA01: free units 01,23 with thirds-coordinate free 02 and paid 13 bundles admit a cheapest quotient leaving only 01 across {1}. AA02: unit 01 plus doubled 02/13 selections has local ports but only 01 across {0,2}. AA03: k originals per leaf pair of a free three-star, each x=1/(2k), yield repair cost two and selected-credit ratio 2k, while ALL internal credit is 3/2.",
+        "AA07: free units 03,14,25, a paid triangle on 012 and a free triangle on 345, all triangle x=1/2, have LP=3/2 and integer optimum two. EC-TREE-GAP preserves that gap even with a four-component support-tree quotient. An alternating six-cycle has feasible thirds bundles but no partner covering both leaves of any unit component.",
+        "BR-DOUBLE-HALFINTEGRAL remains false: tight solution (1/2,1/2,1/4,1/4,3/4) has determinant four. This coexists with BR-DOUBLE5's 4/3 COST certificate. Board #50's omitted quotient half-bound was corrected in #53/#58/#82; #31 was withdrawn as an objection to corrected EC-PC in #39; #72's marginal concern was answered by proportional selection in #88. No surviving targeted objection was found in revised reports.",
+        "Board #22/#31/#49/#70/#71/#85/#91/#96; experiments/coordinator/upstream/adversarial-audit-discussion-1/proofs/adversarial-audit.md."
+      ],
+      "gaps": [
+        "The external examples have gap 4/3 and do not obstruct a uniform factor below two. The half-bound applicability example x=2/3 lies outside the target mixed-coordinate regime and refutes no numerical approximation bound."
+      ]
+    },
+    {
+      "id": "HANDOFF-VALIDATION-AND-VERIFIER-GAPS",
+      "statement": "Provenance and bounded reruns support the handoff; verifier limitations remain explicit.",
+      "status": "empirical",
+      "assumptions": [
+        "Hash agreement, successful tests, and agent agreement establish neither universal proofs nor certification."
+      ],
+      "evidence": [
+        "python3 experiments/coordinator_review.py checks all 17 reports/patches against read-only checkouts: 337 additions and 51 unchanged note/state/ledger comparisons. Saved proof notes, scripts, rational inputs, original IDs, and certificates are indexed in experiments/coordinator/provenance.json.",
+        "Local reruns passed: both cheap-tree certificates; 15,503 double-star bases/137 mixtures; pruning's 506 invocations/1,525 lifts/4,032 gluings; 48 seeded path cases; pairing's 1,312 subsets/seven circulations; all 17 branching roots; 32,768 external-tree subsets. Four regenerated JSONs match upstream bytes; branching differs only in optional provenance inventory. Commands, seeds (20261103 where randomized), and output hashes: experiments/coordinator/validation.json.",
+        "python3 tools/check_project.py and python3 -m unittest discover -s tests -v passed (seven tests). Board #99/#101; verifier audit preserved at experiments/coordinator/upstream/verifier/proofs/verifier-audit.md.",
+        "Final paginated read --all covered all 101 posts through #101, with has_more=false and no new targeted question; experiments/coordinator/board-final.json."
+      ],
+      "gaps": [
+        "Carry forward verifier review priorities: BR-DOUBLE5 completeness/marginals/original-edge reduction, C05 virtual bookkeeping, and precise bounded branching citations before ledger promotion. Complete external HN and standard optimization proofs remain dependencies.",
+        "Neither verifier nor coordinator repeated all 80-parameter, 3,644,341-star-comparison, or superseded 10,000 sampled-cost searches. The coordinator inspected but did not repeat the verifier's C12–C14 diagnostic (40 tree pairs/1,380 sample sets). Absence of violations is not used as proof."
+      ]
+    },
+    {
+      "id": "STATE-RECOMMENDATIONS-ONLY",
+      "statement": "Recommended state.md edits: replace the unrun-round paragraph with this completed audit handoff; annotate imported rows as candidate audits with explicit C04/C09 dependencies and C05 base cases; add the precisely scoped path, star, fixed-double-star, two-component, and pairing cases; record the separate route obstructions and resolved corrections; retain O01 as open.",
+      "status": "needs_human_review",
+      "assumptions": [
+        "Recommendations only: state.md, claims/ledger.json, and the imported source were not edited. Controller review determines any future changes."
+      ],
+      "evidence": [
+        "The first unsupported general step remains one of positive internal-coverage inference, arbitrary-tree repair, affordable external compatibility, or qualifying grouping existence. None follows from worker approval or completed verification."
+      ],
+      "gaps": [
+        "Do not label a theorem verified or promote imported statuses automatically."
+      ]
+    }
+  ],
+  "next_steps": [
+    "Does 4z/3 dominate distinct-link covers for larger double-stars? Start with two centers and five leaves; enumerate exact support/tight-row bases and produce rational mixtures or a separating nonnegative cost vector.",
+    "Can EC-TREE-CUT be rounded with some universal rho<2? Start with a central four-leaf bridge tree and satellites with two or three port types; preserve exact LP/integer costs and the existing 3/2-versus-two regression.",
+    "Can cycle groupings extend UB-PAIR-THETA when no qualifying pairing exists? Start with the alternating six-cycle; specify sufficient coverage and an explicit f+rho*P+7B/4 bound with rho<2 and disjoint fractional credit, or refute that stated grouping lemma."
+  ],
+  "integration_note": "Prepared from the completed coordinator and verifier reports. This records agent-audited candidates and scoped refutations; it is not a new mathematical audit. The original claim ledger remains unchanged. Legacy evidence paths inside claims are relative to evidence_base; the bundle index maps original absolute paths. No unresolved-board states are inferred from missing replies in the older board protocol."
+}

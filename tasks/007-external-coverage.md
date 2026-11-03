@@ -1,5 +1,7 @@
 # Unit bridges covered through other components
 
+Start from EC-PC, EC-TWO, EC-TREE-CUT and their scoped counterexamples in `handoffs/latest.json`. Target an affordable compatible selection bound with rho < 2 on a tree quotient. A feasibility characterization alone does not provide a cost guarantee; coefficient-one extensions already failed.
+
 Investigate unit components whose bridge cuts obtain essential fractional coverage from
 edges leaving the component. Determine which cut requirements are lost by contracting
 the entire component and how a joint choice of quotient edges and repairs might retain

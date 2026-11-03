@@ -1,5 +1,7 @@
 # Audit external ingredients of the half-bounded argument
 
+Start from `handoffs/latest.json`. Prioritize the remaining exact source dependencies and applicability to new repair proposals. Audit the surviving half-bound before any 7B/4 quotient use; the previous round corrected a missing hypothesis here.
+
 Audit the exact external prerequisites used by C01–C03: the spanning-tree dominant,
 graphic-matroid intersection/packing, and the parity or Q-join assertion. Work from the
 source note and primary sources available through existing tools. Record theorem/page
