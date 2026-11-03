@@ -1,0 +1,5 @@
+# Research runs use the saved ChatGPT login. No API-key fallback.
+forced_login_method = "chatgpt"
+
+[agents]
+enabled = false

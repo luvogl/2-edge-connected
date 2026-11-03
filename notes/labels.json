@@ -1,0 +1,27 @@
+{
+  "source": "notes/2ECSS_Special_Cases_Proofs.tex",
+  "labels": [
+    "cor:expensive-unit",
+    "cor:four-ninths",
+    "cor:halfintegral",
+    "cor:unit-bridgeless",
+    "eq:LP",
+    "eq:baseline",
+    "eq:floorbound",
+    "eq:join",
+    "eq:prune-cand",
+    "eq:prunebound",
+    "eq:sample-bound",
+    "eq:sample-cand",
+    "lem:arborescence",
+    "lem:doubled",
+    "lem:floor",
+    "lem:matching",
+    "lem:pruning",
+    "lem:sample",
+    "lem:two-trees",
+    "thm:HN",
+    "thm:halfbounded",
+    "thm:two-tree-195"
+  ]
+}

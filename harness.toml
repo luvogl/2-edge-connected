@@ -1,0 +1,30 @@
+schema_version = 1
+project_name = "2-edge-connected"
+context_files = [
+  "problem.md",
+  "state.md",
+  "claims/ledger.json",
+  "notes/2ECSS_Special_Cases_Proofs.tex",
+  "references/README.md",
+]
+max_parallel = 3
+timeout_seconds = 1800
+# Empty strings use the built-in Codex/model defaults; user config is ignored.
+# Choose explicit values here only from models and efforts your account supports.
+model = ""
+reasoning_effort = ""
+
+[[workers]]
+name = "foundation-audit"
+role = "prover"
+task = "tasks/001-audit-foundations.md"
+
+[[workers]]
+name = "obstruction-search"
+role = "counterexample"
+task = "tasks/002-search-obstructions.md"
+
+[[workers]]
+name = "residual-structure"
+role = "alternative"
+task = "tasks/003-residual-structure.md"

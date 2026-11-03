@@ -1,0 +1,573 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,microtype}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\de}{\delta}
+\newcommand{\LP}{\mathrm{LP}}
+\newcommand{\OPT}{\mathrm{OPT}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\cost}{c}
+
+\title{Sub-Two Approximation Guarantees for Weighted 2-ECSS:\\
+       Six Special Cases with Proofs}
+\author{Research working note}
+\date{October 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We assemble six special-case approximation guarantees for the minimum-weight
+2-edge-connected spanning subgraph problem. The results concern (i) solutions
+of the cut relaxation with all coordinates at most $1/2$, (ii) half-integral
+solutions, (iii) solutions whose positive coordinates are at least $4/9$,
+(iv) solutions whose unit-coordinate edges form a bridgeless graph,
+(v) solutions with substantial LP cost on unit-coordinate edges, and
+(vi) instances admitting two inexpensive underlying-edge-disjoint spanning trees.
+All proofs are relative to the value of a specified feasible cut-LP point.
+The pruning results use the published $7/8$ uniform-cover theorem for
+3-edge-connected graphs; the remaining ingredients are standard tree-packing,
+$T$-join, and arborescence-packing polyhedra. No general sub-two theorem for
+$x_e\in[0,1/2]\cup\{1\}$ is asserted.
+\end{abstract}
+
+\section{Setting and summary}
+
+Let $G=(V,E)$ be a loopless undirected graph, potentially with distinct parallel
+edges, with nonnegative rational edge costs $c_e$. Each original edge may be
+purchased at most once. A spanning subgraph $H\subseteq E$ is
+\emph{2-edge-connected} (2EC) if
+\[
+   |H\cap\de(U)|\ge 2
+   \qquad (\varnothing\ne U\subsetneq V).
+\]
+Consider the bounded cut relaxation, and write $L:=c^\top x$ for
+the value of a specified feasible point:
+\begin{equation}\label{eq:LP}
+\begin{aligned}
+  x(\de(U))&\ge2 &&(\varnothing\ne U\subsetneq V),\\
+  0\le x_e&\le1 &&(e\in E).
+\end{aligned}
+\end{equation}
+When $x$ is optimal, its cost is
+$L=\LP\le C$, where $C=c(\OPT_{2\mathrm{ECSS}})$.
+Write
+\[
+ F:=\{e\in E:x_e=1\},\qquad f:=c(F),
+ \qquad D_x:=(V,\supp x).
+\]
+We call a graph \emph{bridgeless} if none of its nontrivial connected components
+has a bridge; isolated vertices are allowed in this terminology.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.56\linewidth} >{\raggedright\arraybackslash}p{0.34\linewidth}}
+\toprule
+Condition & Cost guarantee\\
+\midrule
+$x_e\le\frac12$ for all $e$ & $\frac74 L$\\
+$x_e\in\{0,\frac12,1\}$ for all $e$ & $\frac74 L$\\
+$\min\{x_e:x_e>0\}\ge\frac49$ & $\frac{63}{32}L$\\
+$x_e\in[0,\frac12]\cup\{1\}$ and $(V,F)$ is bridgeless & $\frac74L$\\
+$x_e\in[0,\frac12]\cup\{1\}$ and $f\ge\de_0 L$ & $(2-\de_0)L$\\
+Two underlying-edge-disjoint spanning trees of total cost at most $2L$ & $\frac{39}{20}L$\\
+\bottomrule
+\end{tabular}
+\end{center}
+In the fifth row, $\de_0>0$ is a fixed constant (necessarily $\de_0\le1$
+when $L>0$). The last condition is algorithmically checkable by weighted
+matroid intersection, and does not itself require the coordinate restriction.
+
+\section{Tree packing and repaired $T$-joins}
+
+\begin{lemma}[Two inexpensive underlying-edge-disjoint trees]\label{lem:two-trees}
+Suppose $x$ satisfies \eqref{eq:LP} and $x_e\le\frac12$ for every edge.
+Then two underlying-edge-disjoint spanning trees $T_1,T_2$ can be found in
+polynomial time such that
+\[
+   c(T_1)+c(T_2)\le2L.
+\]
+\end{lemma}
+\begin{proof}
+For a partition $\mathcal P=\{V_1,\ldots,V_p\}$ into $p\ge2$ parts,
+counting crossing edges twice gives
+\[
+  2x(E(\mathcal P))
+    =\sum_{i=1}^{p}x(\de(V_i))\ge2p.
+\]
+In particular, $x(E(\mathcal P))\ge p-1$. By the spanning-tree
+dominant characterization, there is a point $b$ in the spanning-tree
+polytope with $0\le b\le x$; it can be found by ordinary spanning-tree
+polyhedral optimization.
+
+Make two labeled copies $e^1,e^2$ of every original edge. On the copied
+ground set, take the intersection of (a) the direct sum of two graphic
+matroids, and (b) the partition matroid permitting at most one of $e^1,e^2$
+for each original edge. The vector $(b,b)$ lies in both independent-set
+polytopes: $b$ is a spanning-tree point in each graphic copy and
+$2b_e\le2x_e\le1$ for every partition class $\{e^1,e^2\}$.
+
+The matroid-intersection polytope is integral. Its minimum-cost common
+independent set of cardinality $2(|V|-1)$ therefore has cost at most
+$2c^\top b\le2L$. Each graphic copy contains $|V|-1$ independent edges,
+so each is a spanning tree, and the partition constraint makes them
+underlying-edge-disjoint. Weighted matroid intersection is polynomial-time
+solvable \cite{EdmondsMatroid}.
+\end{proof}
+
+\begin{lemma}[A bijective fundamental-cut exchange]\label{lem:matching}
+For two spanning trees $T_1,T_2$ on the same vertex set, there is a
+bijection $\phi:E(T_1)\to E(T_2)$ such that $\phi(g)$ crosses the
+fundamental cut of $g$ in $T_1$. It can be found in polynomial time.
+\end{lemma}
+\begin{proof}
+Build the bipartite graph in which $g\in T_1$ is adjacent to $e\in T_2$
+if $e$ crosses the cut induced by removing $g$ from $T_1$.
+For any $A\subseteq E(T_1)$, deleting $A$ leaves $|A|+1$ tree components.
+Since $T_2$ connects these components, at least $|A|$ distinct edges of
+$T_2$ join different components. Each of these edges crosses the
+fundamental cut of at least one edge of $A$. Therefore the neighborhood
+of $A$ contains at least $|A|$ edges, so Hall's theorem yields a perfect
+matching, which is the required bijection.
+\end{proof}
+
+\begin{theorem}[Half-bounded cut-LP rounding]\label{thm:halfbounded}
+If $x$ satisfies \eqref{eq:LP} and $x_e\le\frac12$ for every $e$, then
+there is a deterministic polynomial-time algorithm that returns a 2EC
+spanning subgraph $H$ with
+\[
+    c(H)\le\frac74L.
+\]
+\end{theorem}
+\begin{proof}
+Find $T_1,T_2$ by Lemma~\ref{lem:two-trees} and relabel them so that
+\[
+ a:=c(T_1)\le b:=c(T_2),\qquad a+b\le2L,\qquad a\le L.
+\]
+Choose the matching $\phi$ from Lemma~\ref{lem:matching}, and let
+$Q\subseteq V$ be the vertices of odd degree in $T_1$. Define
+nonnegative auxiliary costs
+\[
+ d_e=\begin{cases}
+      c_{\phi(e)},&e\in T_1,\\
+      c_e,&e\notin T_1.
+     \end{cases}
+\]
+Let $J$ be a minimum-$d$ $Q$-join (that is, the odd-degree vertex set of
+$J$ is $Q$). The $Q$-join dominant is integral; its cut inequalities
+require at least one unit on $\de(U)$ whenever $|U\cap Q|$ is odd.
+Since $x(\de(U))/2\ge1$ for all nontrivial cuts,
+\begin{equation}\label{eq:join}
+    d(J)\le\frac12\sum_{e\in E}d_ex_e.
+\end{equation}
+Minimum-cost $Q$-joins with nonnegative costs are computable via
+minimum-weight matching \cite{EdmondsJohnson}.
+
+Output the ordinary edge set
+\[
+ H:=T_1\cup J\cup\{\phi(g):g\in T_1\cap J\}.
+\]
+To prove feasibility, temporarily regard $T_1\uplus J$ as a multigraph,
+so an edge in both sets occurs twice. All degrees are even and the
+multigraph is connected; it therefore has no bridge. When its repeated
+copies are collapsed into an ordinary subgraph, any edge that can become
+a bridge must belong to $T_1\cap J$. For such an edge $g$, the extra edge
+$\phi(g)$ crosses its fundamental tree cut, so $g$ is on the cycle
+formed by $\phi(g)$ and the unique $T_1$-path between its endpoints.
+Thus every potentially new bridge is repaired and $H$ is 2EC.
+
+The cost of the repairs, including possible overlap among chosen edges,
+is bounded by $d(J)$:
+\begin{align*}
+ c(H)&\le a+d(J)\\
+ &\le a+\frac12L
+     +\frac12\sum_{g\in T_1}c_{\phi(g)}x_g\\
+ &\le a+\frac12L+\frac14b\\
+ &=\frac34a+\frac14(a+b)+\frac12L
+ \le\frac34L+\frac12L+\frac12L
+ =\frac74L.
+\end{align*}
+Here the crucial inequality is $x_g\le1/2$; no coordinate is
+required to equal $1/2$.
+\end{proof}
+
+\section{Pruning at two-edge cuts}
+
+For a connected bridgeless graph $D$ write
+\[
+ K(D):=\{e\in E(D): e\text{ belongs to a cut of cardinality two in }D\}.
+\]
+An edge in $K(D)$ must be retained by any 2EC spanning subgraph
+\emph{contained in $D$}. Edges outside $K(D)$ can be discounted using the
+following published result.
+
+\begin{theorem}[Haddadan--Newman uniform cover \cite{HaddadanNewman}]\label{thm:HN}
+In a 3-edge-connected graph $D$, the vector
+$\frac78\chi^{E(D)}$ dominates a polynomially constructible convex
+combination of incidence vectors of 2EC spanning \emph{subgraphs} of $D$.
+Consequently, for every nonnegative cost vector, a 2EC spanning subgraph
+of cost at most $\frac78c(D)$ can be found in polynomial time.
+\end{theorem}
+
+\begin{lemma}[Two-edge-cut-sensitive pruning]\label{lem:pruning}
+Every connected bridgeless graph $D$ admits a polynomially constructible
+2EC spanning subgraph $J\subseteq D$ such that
+\begin{equation}\label{eq:prunebound}
+    c(J)\le c(K(D))+\frac78c(E(D)\setminus K(D)).
+\end{equation}
+\end{lemma}
+\begin{proof}
+If $D$ has no two-edge cut, apply Theorem~\ref{thm:HN}.
+Otherwise choose $\de_D(U)=\{u_1v_1,u_2v_2\}$, with $u_i\in U$ and
+$v_i\notin U$. Form two smaller graphs from $D[U]$ and $D[V\setminus U]$
+by adding a zero-cost \emph{virtual} edge $u_1u_2$, respectively $v_1v_2$;
+if the two ports coincide, omit the corresponding loop. Both child graphs
+are bridgeless. Recurse in each child, adding a missing virtual edge for
+free if needed to make its chosen solution 2EC. Finally remove the
+virtual edges and restore the original pair $u_1v_1,u_2v_2$.
+
+The gluing preserves 2EC: a cut splitting both shores has at least one
+crossing within each shore after virtual-edge removal; a cut splitting
+only one shore has each crossing of its virtual edge replaced by a
+restored original crossing edge; the cut separating the two shores
+has both restored edges. This also shows why the virtual edges cannot
+simply be discarded without restoring the pair.
+
+It remains to track which \emph{original} edges might be charged in full.
+If an original edge belongs to a two-edge cut of a child that does not
+use its virtual edge, it belonged to a two-edge cut of the parent. If
+the child cut uses the virtual edge and an original edge $g$, lifting
+the cut replaces that virtual edge by exactly one of the original two
+boundary edges, giving a parent two-edge cut containing $g$.
+Inductively, every original edge charged at coefficient one in the
+recursion is in $K(D)$. All other original edges reach a
+3-edge-connected leaf and are charged $7/8$ by
+Theorem~\ref{thm:HN}. Virtual edges have zero cost. The recursion has
+polynomially many pieces, proving \eqref{eq:prunebound}.
+\end{proof}
+
+\begin{lemma}[Support-floor bound]\label{lem:floor}
+Let $x$ satisfy \eqref{eq:LP} and put $D=D_x$. Suppose that every
+positive coordinate on $E(D)\setminus K(D)$ is at least $a>0$. Then
+there is a polynomial-time 2EC spanning subgraph of cost at most
+\begin{equation}\label{eq:floorbound}
+     L_K+\frac{7}{8a}(L-L_K),
+     \qquad L_K:=c(K(D)).
+\end{equation}
+\end{lemma}
+\begin{proof}
+The support graph $D$ is connected and bridgeless: otherwise some
+nontrivial cut would have at most one support edge, giving
+$x(\de(U))\le1$, contrary to feasibility.
+If $\de_D(U)=\{e,h\}$, then
+\[
+ 2\le x_e+x_h\le2,
+\]
+so $x_e=x_h=1$. In particular,
+$L_K=\sum_{e\in K(D)}c_ex_e=c(K(D))$.
+Apply Lemma~\ref{lem:pruning}. For every edge in $D\setminus K(D)$,
+\[
+ \frac78c_e\le\frac7{8a}c_ex_e.
+\]
+Summing proves \eqref{eq:floorbound}.
+\end{proof}
+
+\begin{corollary}[Half-integral coordinates]\label{cor:halfintegral}
+If $x_e\in\{0,1/2,1\}$ for every edge, one can compute $H$ with
+\[
+  c(H)\le\frac74L.
+\]
+\end{corollary}
+\begin{proof}
+Every positive coordinate outside $K(D_x)$ is at least $1/2$.
+Lemma~\ref{lem:floor} with $a=1/2$ yields
+$c(H)\le L_K+\frac74(L-L_K)\le\frac74L$.
+\end{proof}
+
+\begin{corollary}[Every positive coordinate at least $4/9$]\label{cor:four-ninths}
+If $x_e=0$ or $x_e\ge4/9$ for every edge, one can compute $H$ with
+\[
+ c(H)\le\frac{63}{32}L.
+\]
+\end{corollary}
+\begin{proof}
+Lemma~\ref{lem:floor} applies with $a=4/9$, for which
+$7/(8a)=63/32$. Since $63/32>1$,
+\[
+ c(H)\le L_K+\frac{63}{32}(L-L_K)\le\frac{63}{32}L.
+\]
+\end{proof}
+
+\section{Unit-edge components and the arborescence baseline}
+
+\begin{lemma}[Unit-edge purchase with zero modified costs]\label{lem:arborescence}
+Let $x$ satisfy \eqref{eq:LP} and put $F=\{e:x_e=1\}$,
+$f=c(F)$. A 2EC spanning subgraph can be computed in polynomial time with
+\begin{equation}\label{eq:baseline}
+       c(H)\le 2L-f.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Fix a root $r$, and replace every undirected edge $uv$ by arcs $uv$ and
+$vu$. Give both arcs associated with $e\in F$ cost zero and all other
+arcs cost $c_e$. The symmetric lift $y_{uv}=y_{vu}=x_{uv}$ satisfies
+$y(\de^-(U))=x(\de(U))\ge2$ for every nonempty $U\subseteq V\setminus\{r\}$.
+By the integral two-arborescence covering polyhedron (Edmonds's
+branching-packing theorem), there are two arc-disjoint spanning
+out-arborescences of total modified cost at most
+\[
+   2\sum_{e\notin F}c_ex_e=2(L-f).
+\]
+Their underlying union is 2EC: each root-free cut has two distinct
+entering arcs, which necessarily have distinct underlying edges.
+Buying the underlying union together with $F$ therefore costs at most
+$2(L-f)+f=2L-f$. Neither the two arborescences nor $F$ are duplicated
+in the purchased undirected subgraph.
+\end{proof}
+
+\begin{corollary}[A substantial unit-edge cost]\label{cor:expensive-unit}
+Suppose $f\ge\de_0L$ for a fixed $\de_0>0$. Then a polynomial-time
+algorithm returns a 2EC spanning subgraph of cost at most
+\[
+    (2-\de_0)L.
+\]
+\end{corollary}
+\begin{proof}
+By Lemma~\ref{lem:arborescence},
+$c(H)\le2L-f\le(2-\de_0)L$.
+\end{proof}
+
+\begin{corollary}[Bridgeless unit-edge components]\label{cor:unit-bridgeless}
+Assume $x_e\in[0,1/2]\cup\{1\}$ and the graph $(V,F)$ is
+bridgeless (isolated vertices are permitted). Then a 2EC spanning
+subgraph can be found in polynomial time at cost at most
+\[
+     f+\frac74(L-f)\le\frac74L.
+\]
+\end{corollary}
+\begin{proof}
+Buy $F$, contract each of its connected components, and discard loops
+while retaining distinct original parallel edges. Any surviving edge
+is outside $F$, hence has coordinate at most $1/2$. The restricted
+vector is feasible for the cut LP on the quotient: every quotient
+cut corresponds to an original cut, and no contracted edge crosses it.
+Its LP cost is at most $L-f$ (other original edges internal to unit
+components have also been discarded).
+
+Apply Theorem~\ref{thm:halfbounded} in the quotient. Lift the selected
+edges and unite them with $F$. A cut that splits a nontrivial unit
+component is crossed by at least two edges of $F$, because that
+component is 2EC. A cut that splits no unit component corresponds to a
+quotient cut and is crossed at least twice by the lifted solution.
+Thus the union is 2EC, and its total cost is at most
+$f+\frac74(L-f)\le\frac74L$.
+\end{proof}
+
+\section{Two cheap underlying-edge-disjoint trees}
+
+The next result differs from Theorem~\ref{thm:halfbounded}. The
+coordinates $x_e$ here may be arbitrary in $[0,1]$, but the two-tree
+packing itself must have cost at most $2L$. Throughout this section
+$T_1$ and $T_2$ are \emph{underlying-edge-disjoint}; merely arc-disjoint
+arborescences are not sufficient.
+
+\begin{lemma}[Doubled-tree decomposition]\label{lem:doubled}
+Let $S=T_1\cup T_2$ for two underlying-edge-disjoint spanning trees.
+Every two-edge cut of $S$ has one edge from each tree. Distinct two-edge
+cuts have disjoint edge sets. If $K=K(S)$ and $H_0=S\setminus K$, then
+every nontrivial connected component of $H_0$ is bridgeless. After
+contracting the components of $H_0$, the edges of $K$ form a tree
+with two distinct parallel original edges per tree edge.
+\end{lemma}
+\begin{proof}
+Every nontrivial cut must cross both trees. Thus a two-edge cut
+$\de_S(U)=\{a,b\}$ contains exactly one $T_1$-edge and one $T_2$-edge.
+For $a\in T_1$, $\de_{T_1}(U)=\{a\}$ implies that $U$ is a component
+of $T_1-a$, up to complement. Therefore $a$ determines $U$ and hence
+its mate $b$ uniquely. By symmetry the same is true of $b$, so the
+cut-pairs are edge-disjoint.
+
+Delete from each tree all of its edges belonging to these pairs.
+The resulting component partitions agree: vertices $u,v$ remain
+connected in a tree after deleting the paired edges precisely when
+they lie on the same side of each corresponding fundamental cut.
+Each such cut is the same vertex bipartition for both trees.
+Consequently every common component is spanned by the restrictions
+of two edge-disjoint trees, so its union in $H_0$ is bridgeless.
+
+The quotient of the first tree is a tree. The mate in the second tree
+crosses the same fundamental cut and no other pair's fundamental cut
+(otherwise two distinct two-edge cuts would share that edge).
+Consequently its endpoints are in the same two quotient components
+as its mate. The quotient is therefore a doubled tree.
+\end{proof}
+
+\begin{lemma}[Sample outside edges and delete backups]\label{lem:sample}
+Let $x$ satisfy \eqref{eq:LP}, and let $S=T_1\cup T_2$ as in
+Lemma~\ref{lem:doubled}. Put
+\[
+  s:=c(S),\quad K:=K(S),\quad \nu:=c(S\setminus K),\quad
+  L_S:=\sum_{e\in S}c_ex_e,\quad
+  L_0:=\sum_{e\in S\setminus K}c_ex_e.
+\]
+There is a deterministic polynomial-time 2EC spanning subgraph $J$
+with
+\begin{equation}\label{eq:sample-bound}
+ c(J)\le \frac{13}{16}s+\frac14L+\frac3{16}\nu
+               -\frac1{16}L_S-\frac3{16}L_0
+ \le \frac{13}{16}s+\frac14L+\frac3{16}\nu.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Index the two-edge-cut pairs by $q=\{a_q,b_q\}$, where
+$c(a_q)\le c(b_q)$, and let $U_q$ be the shore of the corresponding
+fundamental cut of the quotient tree.
+Independently sample every original edge $e\notin S$ with probability
+$p_e=x_e/4$. Let $R$ denote the sample. For each pair $q$, delete its
+expensive backup $b_q$ exactly when $R\cap\de(U_q)\ne\varnothing$.
+Retain all edges of $S\setminus K$, all cheaper $a_q$, all uncovered
+backups, and all sampled links.
+
+This operation is simultaneously feasible for every sampled set.
+By Lemma~\ref{lem:doubled}, contracting the components of $S\setminus K$
+gives a tree formed by the cheaper edges $a_q$, with a parallel backup
+$b_q$ for each tree edge. If a backup remains, the corresponding
+fundamental cut has its second crossing edge. If it is deleted, a
+sampled edge crossing that cut puts $a_q$ on a cycle with its tree
+path. Every sampled edge is itself on a cycle with its tree path.
+Thus the quotient is bridgeless, and lifting through the already
+bridgeless components preserves 2EC.
+
+The expected sampled cost equals $(L-L_S)/4$.
+For $q$, let
+\[
+   d_q:=2-x_{a_q}-x_{b_q}\in[0,2].
+\]
+The cut-LP inequality gives
+$x(\de(U_q)\setminus S)\ge d_q$. Consequently,
+\begin{align*}
+ \Pr[R\cap\de(U_q)\ne\varnothing]
+ &\ge 1-\exp(-d_q/4)\\
+ &\ge d_q/4-d_q^2/32\\
+ &\ge \frac3{16}d_q.
+\end{align*}
+Put $A:=\sum_qc(a_q)$ and $B:=\sum_qc(b_q)$, so that
+$A+B=s-\nu$. Since $x_{a_q}\le1$ and $c(b_q)\ge c(a_q)$,
+\begin{align*}
+ \sum_qc(b_q)(x_{a_q}+x_{b_q})
+ &=L_S-L_0+\sum_q(c(b_q)-c(a_q))x_{a_q}\\
+ &\le L_S-L_0+B-A.
+\end{align*}
+The expected refund is therefore at least
+\begin{align*}
+  \frac3{16}\sum_qc(b_q)(2-x_{a_q}-x_{b_q})
+ &\ge\frac3{16}\bigl(2B-L_S+L_0-B+A\bigr)\\
+ &=\frac3{16}(s-\nu-L_S+L_0).
+\end{align*}
+Starting with cost $s$, adding the expected sampled cost and
+subtracting this refund gives
+\begin{align*}
+ \mathbb E[c(J)]
+ &\le s+\frac14(L-L_S)
+          -\frac3{16}(s-\nu-L_S+L_0)\\
+ &=\frac{13}{16}s+\frac14L+\frac3{16}\nu
+              -\frac1{16}L_S-\frac3{16}L_0.
+\end{align*}
+This is valid even if the displayed intermediate refund lower bound
+happens to be negative: the actual refund is always nonnegative.
+Derandomize by conditional expectations. For each fixed $q$, the
+probability of receiving no sampled crossing edge is a product of
+factors $1-x_e/4$ over as-yet-undecided eligible edges, and the
+expected sampled cost is linear. Hence a conditional cost expectation
+can be computed exactly and minimized one variable at a time in
+polynomial time. The final deterministic cost is at most the bound.
+\end{proof}
+
+\begin{theorem}[The $39/20$ two-tree theorem]\label{thm:two-tree-195}
+Suppose $x$ satisfies \eqref{eq:LP} and the graph admits two
+underlying-edge-disjoint spanning trees $T_1,T_2$ with
+\[
+  c(T_1)+c(T_2)\le2L.
+\]
+Then a 2EC spanning subgraph $J$ with
+\[
+   c(J)\le\frac{39}{20}L
+\]
+can be found in polynomial time.
+\end{theorem}
+\begin{proof}
+Find a minimum-total-cost pair of underlying-edge-disjoint spanning
+trees using weighted matroid intersection; the condition ensures that
+its total cost $s$ is at most $2L$.
+By Lemma~\ref{lem:pruning}, a first candidate has cost
+\begin{equation}\label{eq:prune-cand}
+  c(J_{\mathrm{prune}})\le s-\frac18\nu
+                               \le2L-\frac18\nu.
+\end{equation}
+By Lemma~\ref{lem:sample}, a second candidate has cost
+\begin{equation}\label{eq:sample-cand}
+  c(J_{\mathrm{sample}})
+     \le \frac{13}{16}s+\frac14L+\frac3{16}\nu
+     \le \frac{15}{8}L+\frac3{16}\nu.
+\end{equation}
+If $\nu\ge(2/5)L$, \eqref{eq:prune-cand} is at most
+$(2-1/20)L=39L/20$.
+If $\nu\le(2/5)L$, \eqref{eq:sample-cand} is at most
+$(15/8+3/40)L=39L/20$.
+Returning the cheaper candidate proves the theorem.
+\end{proof}
+
+\section{Boundary of the current approach}
+
+The lemmas above do \emph{not} establish a constant below two for every
+LP point satisfying only
+\[
+    x_e\in[0,1/2]\cup\{1\}.
+\]
+The already handled alternatives fail to cover the regime in which the
+unit-valued edges have small total cost, contain bridges in many
+components, substantial fractional LP cost lies below $1/2$, and no
+underlying-edge-disjoint spanning-tree pair of total cost at most $2L$
+exists. None of the stated proofs asserts that every such instance
+possesses an appropriate repair or decomposition. In particular,
+arc-disjoint rooted arborescences are not a substitute for
+underlying-edge-disjoint spanning trees: the two arc sets may use
+opposite orientations of the same original edge.
+
+\begin{thebibliography}{9}
+\bibitem{HaddadanNewman}
+Arash Haddadan and Alantha Newman.
+\newblock Efficient constructions of convex combinations for
+2-edge-connected subgraphs on fundamental classes.
+\newblock \emph{Discrete Optimization}, 42:100659, 2021.
+\newblock \url{https://doi.org/10.1016/j.disopt.2021.100659}.
+
+\bibitem{EdmondsMatroid}
+Alexander Schrijver.
+\newblock \emph{Combinatorial Optimization: Polyhedra and Efficiency}.
+\newblock Springer, 2003.
+\newblock See the chapters on graphic matroids, matroid intersection,
+spanning trees, and branchings.
+
+\bibitem{EdmondsJohnson}
+Jack Edmonds and Ellis L. Johnson.
+\newblock Matching, Euler tours and the Chinese postman.
+\newblock \emph{Mathematical Programming}, 5:88--124, 1973.
+
+\bibitem{EdmondsBranchings}
+Jack Edmonds.
+\newblock Edge-disjoint branchings.
+\newblock In \emph{Combinatorial Algorithms}, pp. 91--96, 1973.
+\end{thebibliography}
+
+\end{document}

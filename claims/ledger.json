@@ -1,0 +1,287 @@
+{
+  "schema_version": 1,
+  "interpretation": "Statements are imported claims, not independently certified results. Dependencies list the main in-note mathematical prerequisites. External source hypotheses still require checking.",
+  "claims": [
+    {
+      "id": "C01",
+      "title": "Two inexpensive underlying-edge-disjoint trees",
+      "statement": "A feasible bounded cut-LP point with x_e <= 1/2 admits two underlying-edge-disjoint spanning trees of total cost <= 2L.",
+      "status": "reported_in_source",
+      "source": {
+        "path": "notes/2ECSS_Special_Cases_Proofs.tex",
+        "label": "lem:two-trees",
+        "line": 93
+      },
+      "assumptions": [
+        "x is feasible for eq:LP",
+        "Every x_e <= 1/2",
+        "Original edge identities are preserved"
+      ],
+      "depends_on": [],
+      "audit_status": "not_started",
+      "audit_notes": []
+    },
+    {
+      "id": "C02",
+      "title": "Bijective fundamental-cut exchange",
+      "statement": "Two spanning trees admit a bijection mapping each first-tree edge to a second-tree edge crossing its fundamental cut.",
+      "status": "reported_in_source",
+      "source": {
+        "path": "notes/2ECSS_Special_Cases_Proofs.tex",
+        "label": "lem:matching",
+        "line": 128
+      },
+      "assumptions": [
+        "Both sets are spanning trees on the same vertex set"
+      ],
+      "depends_on": [],
+      "audit_status": "not_started",
+      "audit_notes": []
+    },
+    {
+      "id": "C03",
+      "title": "Half-bounded rounding",
+      "statement": "A 2EC spanning subgraph of cost <= 7L/4 can be computed for x_e <= 1/2.",
+      "status": "reported_in_source",
+      "source": {
+        "path": "notes/2ECSS_Special_Cases_Proofs.tex",
+        "label": "thm:halfbounded",
+        "line": 144
+      },
+      "assumptions": [
+        "x is feasible for eq:LP",
+        "Every x_e <= 1/2",
+        "Minimum auxiliary-cost Q-join can be computed"
+      ],
+      "depends_on": [
+        "C01",
+        "C02"
+      ],
+      "audit_status": "not_started",
+      "audit_notes": []
+    },
+    {
+      "id": "C04",
+      "title": "Imported Haddadan-Newman uniform cover",
+      "statement": "The note invokes a polynomially constructible 7/8 uniform cover by 2EC spanning subgraphs in 3-edge-connected graphs.",
+      "status": "reported_in_source",
+      "source": {
+        "path": "notes/2ECSS_Special_Cases_Proofs.tex",
+        "label": "thm:HN",
+        "line": 214
+      },
+      "assumptions": [
+        "Exact published theorem and applicability to the multigraph convention require source verification"
+      ],
+      "depends_on": [],
+      "audit_status": "not_started",
+      "audit_notes": []
+    },
+    {
+      "id": "C05",
+      "title": "Two-edge-cut-sensitive pruning",
+      "statement": "For connected bridgeless D, obtain cost <= c(K(D)) + (7/8)c(E(D) minus K(D)).",
+      "status": "reported_in_source",
+      "source": {
+        "path": "notes/2ECSS_Special_Cases_Proofs.tex",
+        "label": "lem:pruning",
+        "line": 222
+      },
+      "assumptions": [
+        "D is connected and bridgeless",
+        "Virtual edges and original-edge charging are handled as in the note"
+      ],
+      "depends_on": [
+        "C04"
+      ],
+      "audit_status": "not_started",
+      "audit_notes": []
+    },
+    {
+      "id": "C06",
+      "title": "Support-floor bound",
+      "statement": "If positive non-K support coordinates are >= a > 0, obtain L_K + (7/(8a))(L-L_K).",
+      "status": "reported_in_source",
+      "source": {
+        "path": "notes/2ECSS_Special_Cases_Proofs.tex",
+        "label": "lem:floor",
+        "line": 259
+      },
+      "assumptions": [
+        "x is feasible for eq:LP",
+        "K consists of edges in support cuts of cardinality two"
+      ],
+      "depends_on": [
+        "C05"
+      ],
+      "audit_status": "not_started",
+      "audit_notes": []
+    },
+    {
+      "id": "C07",
+      "title": "Half-integral coordinates",
+      "statement": "For x_e in {0,1/2,1}, obtain a 2EC spanning subgraph of cost <= 7L/4.",
+      "status": "reported_in_source",
+      "source": {
+        "path": "notes/2ECSS_Special_Cases_Proofs.tex",
+        "label": "cor:halfintegral",
+        "line": 285
+      },
+      "assumptions": [
+        "x is feasible for eq:LP",
+        "x_e in {0,1/2,1}"
+      ],
+      "depends_on": [
+        "C06"
+      ],
+      "audit_status": "not_started",
+      "audit_notes": []
+    },
+    {
+      "id": "C08",
+      "title": "Positive coordinates at least 4/9",
+      "statement": "For every positive coordinate >= 4/9, obtain cost <= 63L/32.",
+      "status": "reported_in_source",
+      "source": {
+        "path": "notes/2ECSS_Special_Cases_Proofs.tex",
+        "label": "cor:four-ninths",
+        "line": 297
+      },
+      "assumptions": [
+        "x is feasible for eq:LP",
+        "Every positive x_e >= 4/9"
+      ],
+      "depends_on": [
+        "C06"
+      ],
+      "audit_status": "not_started",
+      "audit_notes": []
+    },
+    {
+      "id": "C09",
+      "title": "Unit-edge purchase baseline",
+      "statement": "For arbitrary feasible x, obtain a 2EC spanning subgraph of cost <= 2L-f.",
+      "status": "reported_in_source",
+      "source": {
+        "path": "notes/2ECSS_Special_Cases_Proofs.tex",
+        "label": "lem:arborescence",
+        "line": 313
+      },
+      "assumptions": [
+        "x is feasible for eq:LP",
+        "F is exactly {e: x_e=1}; f=c(F)",
+        "Integral two-arborescence covering polyhedron applies"
+      ],
+      "depends_on": [],
+      "audit_status": "not_started",
+      "audit_notes": []
+    },
+    {
+      "id": "C10",
+      "title": "Substantial unit-edge cost",
+      "statement": "If f >= delta_0 L for a fixed delta_0 > 0, obtain cost <= (2-delta_0)L.",
+      "status": "reported_in_source",
+      "source": {
+        "path": "notes/2ECSS_Special_Cases_Proofs.tex",
+        "label": "cor:expensive-unit",
+        "line": 338
+      },
+      "assumptions": [
+        "x is feasible for eq:LP",
+        "f >= delta_0 L"
+      ],
+      "depends_on": [
+        "C09"
+      ],
+      "audit_status": "not_started",
+      "audit_notes": []
+    },
+    {
+      "id": "C11",
+      "title": "Bridgeless unit-edge components",
+      "statement": "For x_e in [0,1/2] union {1} and bridgeless (V,F), obtain f + (7/4)(L-f) <= 7L/4.",
+      "status": "reported_in_source",
+      "source": {
+        "path": "notes/2ECSS_Special_Cases_Proofs.tex",
+        "label": "cor:unit-bridgeless",
+        "line": 350
+      },
+      "assumptions": [
+        "x is feasible for eq:LP",
+        "Every nontrivial unit-edge component is bridgeless; isolated vertices permitted"
+      ],
+      "depends_on": [
+        "C03"
+      ],
+      "audit_status": "not_started",
+      "audit_notes": []
+    },
+    {
+      "id": "C12",
+      "title": "Doubled-tree decomposition",
+      "statement": "For a union of two underlying-edge-disjoint spanning trees, two-edge-cut pairs are disjoint and contract to a doubled tree.",
+      "status": "reported_in_source",
+      "source": {
+        "path": "notes/2ECSS_Special_Cases_Proofs.tex",
+        "label": "lem:doubled",
+        "line": 384
+      },
+      "assumptions": [
+        "The two spanning trees are disjoint as sets of original undirected edges"
+      ],
+      "depends_on": [],
+      "audit_status": "not_started",
+      "audit_notes": []
+    },
+    {
+      "id": "C13",
+      "title": "Sample outside edges and delete backups",
+      "statement": "Obtain cost <= (13/16)s + L/4 + (3/16)nu - L_S/16 - (3/16)L_0 by conditional-expectation derandomization.",
+      "status": "reported_in_source",
+      "source": {
+        "path": "notes/2ECSS_Special_Cases_Proofs.tex",
+        "label": "lem:sample",
+        "line": 415
+      },
+      "assumptions": [
+        "x is feasible for eq:LP",
+        "S is a union of two underlying-edge-disjoint spanning trees",
+        "s, nu, L_S, L_0 follow the note definitions"
+      ],
+      "depends_on": [
+        "C12"
+      ],
+      "audit_status": "not_started",
+      "audit_notes": []
+    },
+    {
+      "id": "C14",
+      "title": "39/20 two-tree theorem",
+      "statement": "If two underlying-edge-disjoint spanning trees have total cost <= 2L, obtain a 2EC spanning subgraph of cost <= 39L/20.",
+      "status": "reported_in_source",
+      "source": {
+        "path": "notes/2ECSS_Special_Cases_Proofs.tex",
+        "label": "thm:two-tree-195",
+        "line": 496
+      },
+      "assumptions": [
+        "x is feasible for eq:LP",
+        "A qualifying underlying-edge-disjoint tree pair exists"
+      ],
+      "depends_on": [
+        "C05",
+        "C13"
+      ],
+      "audit_status": "not_started",
+      "audit_notes": []
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "O01",
+      "status": "open",
+      "statement": "Find a constant below two for all feasible x with x_e in [0,1/2] union {1}, or establish a rigorous obstruction to a proposed route. The supplied note does not settle this.",
+      "source_section": "Boundary of the current approach"
+    }
+  ]
+}

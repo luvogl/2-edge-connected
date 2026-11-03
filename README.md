@@ -1,1 +1,90 @@
 # 2-edge-connected
+
+Research on sub-two approximation guarantees for weighted 2-edge-connected spanning
+subgraphs, initialized from the user's October 2026 working note.
+
+The original LaTeX file is preserved in `notes/2ECSS_Special_Cases_Proofs.tex`.
+`notes/source-provenance.json` records its exact hash and import date. The claim ledger
+indexes 14 statements and their main dependencies; the six reported special cases are
+summarized in `state.md`. **This import has not independently audited those proofs.**
+The general case x_e in [0,1/2] union {1} remains an open objective in this project.
+
+## Start here
+
+- `problem.md`: definitions, scope, and research objective.
+- `state.md`: source-reported guarantees, uncovered regime, and first-round priorities.
+- `claims/ledger.json`: stable claim IDs, source labels/lines, and audit status.
+- `tasks/`: three bounded starting questions.
+- `experiments/`: exact helpers for tiny multigraphs, using original edge IDs.
+- `AGENTS.md`: mathematical conventions and reporting rules.
+
+## Run with your ChatGPT login
+
+Requirements: Python 3.11+, Git, Codex CLI, and a saved ChatGPT login. Research execution
+runs locally through the sibling `tcs-harness` repository; GitHub Actions only runs
+ordinary offline checks. No API keys or Codex authentication files belong in GitHub.
+
+Clone the two repositories next to each other. This project pins the exact harness
+commit in `harness-version.txt`; check out that commit in the harness repository.
+If the scaffold pull requests have not been merged, use the scaffold research branch
+first. The prepared local checkouts are already on those branches.
+
+```sh
+git clone git@github.com:luvogl/tcs-harness.git
+git clone git@github.com:luvogl/2-edge-connected.git
+```
+
+From this research repository, check the setup and preview the round:
+
+```sh
+python3 tools/harness.py doctor
+python3 tools/harness.py run --dry-run
+```
+
+The preview consumes no model usage. To start **one real research round**:
+
+```sh
+python3 tools/harness.py run
+```
+
+This consumes your ChatGPT/Codex subscription allowance. The launcher checks the pinned
+harness commit. Override the sibling location with `TCS_HARNESS_PATH` if needed.
+Commit your project inputs before running; workers receive independent copies of that
+commit. No installation or OpenAI API account is needed.
+
+`harness.toml` configures three parallel workers, followed by a verifier and coordinator:
+
+1. Audit the two-edge-cut pruning foundation.
+2. Search bounded exact instances for cheap-tree obstructions in a small-unit-cost family.
+3. Investigate unit-edge bridges and one possible residual-structure lemma.
+
+Each job has a 30-minute timeout. A complete round starts at most five Codex jobs.
+Empty model/reasoning settings use built-in Codex/model defaults, because user config
+is ignored. You can choose explicit settings your ChatGPT account supports. Usage/login
+errors stop the round; there is no API fallback and no automatic retry.
+
+Reports appear in `runs/<run-id>/summary.md` and the adjacent JSON files. Raw logs,
+patches, and isolated worker checkouts stay under ignored `.runtime/`. The harness
+does not automatically change the source note, claim ledger, or research state.
+
+Inspect progress or explicitly retry an interrupted round:
+
+```sh
+python3 tools/harness.py status --run-id RUN_ID
+python3 tools/harness.py run --resume RUN_ID
+```
+
+Resume requires unchanged project inputs/base commit and harness code; already valid
+reports are reused. Keep raw evidence until review. After a round, inspect the verifier,
+review worker patches, curate the findings, and commit a state update through a PR.
+Record failed approaches and unresolved gaps as carefully as successful arguments.
+
+## Offline checks
+
+```sh
+python3 tools/check_project.py
+python3 -m unittest discover -s tests -v
+```
+
+These check source preservation, claim dependencies/labels, configuration inputs,
+and the tiny exact-graph helpers. They use no Codex inference and do not certify theorems.
