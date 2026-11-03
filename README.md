@@ -34,14 +34,17 @@ git clone git@github.com:luvogl/tcs-harness.git
 git clone git@github.com:luvogl/2-edge-connected.git
 ```
 
-From this research repository, check the setup and preview the round:
+From a regular Terminal window in this research repository, check the setup and preview
+the round:
 
 ```sh
 python3 tools/harness.py doctor
 python3 tools/harness.py run --dry-run
 ```
 
-The preview consumes no model usage. To start **one real research round**:
+Neither check consumes model usage. `doctor` verifies saved ChatGPT authentication and
+tests local command execution by reading and writing a temporary probe. A dry run only
+previews the plan. To start **one real research round** after `doctor` passes:
 
 ```sh
 python3 tools/harness.py run
@@ -59,9 +62,17 @@ commit. No installation or OpenAI API account is needed.
 3. Investigate unit-edge bridges and one possible residual-structure lemma.
 
 Each job has a 30-minute timeout. A complete round starts at most five Codex jobs.
-Empty model/reasoning settings use built-in Codex/model defaults, because user config
-is ignored. You can choose explicit settings your ChatGPT account supports. Usage/login
-errors stop the round; there is no API fallback and no automatic retry.
+The configured model is `gpt-6.1-sol` with `xhigh` (extra-high) reasoning for all five jobs.
+You can choose other explicit settings your ChatGPT account supports. Usage/login errors
+and reports marked `infrastructure_blocked` stop the round; there is no API fallback or
+automatic retry.
+
+On macOS, `sandbox-exec: sandbox_apply: Operation not permitted` means local command
+execution could not start. This occurred when launching the harness inside a Codex
+agent's restricted command environment. Run `doctor` and then `run` from a regular
+Terminal window, keeping `workspace-write` protections enabled. The startup check now
+stops before any model jobs when this happens. Start a new round after changing harness
+code; the earlier attempt produced no substantive research and should not be reused.
 
 Reports appear in `runs/<run-id>/summary.md` and the adjacent JSON files. Raw logs,
 patches, and isolated worker checkouts stay under ignored `.runtime/`. The harness
