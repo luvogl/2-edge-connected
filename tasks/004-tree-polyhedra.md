@@ -1,0 +1,15 @@
+# Audit external ingredients of the half-bounded argument
+
+Audit the exact external prerequisites used by C01–C03: the spanning-tree dominant,
+graphic-matroid intersection/packing, and the parity or Q-join assertion. Work from the
+source note and primary sources available through existing tools. Record theorem/page
+references, graph assumptions, capacity constraints, and whether the construction is
+polynomial. Distinguish existence, integrality, and an implementable algorithm.
+
+Coordinate with foundation-audit to avoid duplicating C04/C05. Post the first unresolved
+source dependency to the board, and ask arborescence-audit about any related integrality
+issue. Report unavailable sources as explicit gaps. Do not infer an external theorem's
+precise hypotheses from another agent's confidence.
+
+Save `proofs/tree-polyhedra-audit.md`. In the discussion pass, answer peer questions and
+independently check one use of your audited ingredients in a proposed repair argument.

@@ -14,7 +14,7 @@ The general case x_e in [0,1/2] union {1} remains an open objective in this proj
 - `problem.md`: definitions, scope, and research objective.
 - `state.md`: source-reported guarantees, uncovered regime, and first-round priorities.
 - `claims/ledger.json`: stable claim IDs, source labels/lines, and audit status.
-- `tasks/`: three bounded starting questions.
+- `tasks/`: eight bounded research assignments.
 - `experiments/`: exact helpers for tiny multigraphs, using original edge IDs.
 - `AGENTS.md`: mathematical conventions and reporting rules.
 
@@ -55,14 +55,24 @@ harness commit. Override the sibling location with `TCS_HARNESS_PATH` if needed.
 Commit your project inputs before running; workers receive independent copies of that
 commit. No installation or OpenAI API account is needed.
 
-`harness.toml` configures three parallel workers, followed by a verifier and coordinator:
+`harness.toml` configures eight parallel researchers with a shared message board:
 
 1. Audit the two-edge-cut pruning foundation.
 2. Search bounded exact instances for cheap-tree obstructions in a small-unit-cost family.
 3. Investigate unit-edge bridges and one possible residual-structure lemma.
+4. Audit spanning-tree, matroid-intersection, and parity prerequisites.
+5. Audit the capacitated two-arborescence ingredient.
+6. Investigate repair of branching unit-edge structures.
+7. Study unit bridges relying on external fractional coverage.
+8. Challenge peer claims with exact counterexamples and proof audits.
 
-Each job has a 30-minute timeout. A complete round starts at most five Codex jobs.
-The configured model is `gpt-6.1-sol` with `xhigh` (extra-high) reasoning for all five jobs.
+They share findings and targeted questions during exploration. One discussion pass then
+lets all eight inspect the completed initial reports, answer challenges, and revise their
+conclusions. A fresh verifier checks the evidence before the coordinator synthesizes it.
+
+Each job has a 30-minute timeout. A complete round starts at most **18 Codex jobs**
+(8 initial, 8 discussion, verifier, coordinator), with at most eight simultaneous jobs.
+The configured model is `gpt-6.1-sol` with `xhigh` (extra-high) reasoning throughout.
 You can choose other explicit settings your ChatGPT account supports. Usage/login errors
 and reports marked `infrastructure_blocked` stop the round; there is no API fallback or
 automatic retry.
@@ -73,6 +83,20 @@ agent's restricted command environment. Run `doctor` and then `run` from a regul
 Terminal window, keeping `workspace-write` protections enabled. The startup check now
 stops before any model jobs when this happens. Start a new round after changing harness
 code; the earlier attempt produced no substantive research and should not be reused.
+
+The launcher prints a run ID immediately. From a second Terminal window, follow messages:
+
+```sh
+python3 tools/harness.py board --run-id RUN_ID --follow
+python3 tools/harness.py board --run-id RUN_ID --agent branching-repair
+```
+
+The board is also saved as `runs/RUN_ID/board/board.md`. Posts are attributed and threaded,
+with copied evidence and hashes. Agents read between work steps; messages do not interrupt
+inference. Each job can post up to 30 messages. Corrections are replies, and failed-attempt
+messages remain provisional. Only the controller writes shared history; agents keep their
+own checkouts. Set `discussion_rounds = 0` to omit follow-up jobs and reduce a round to 10
+jobs. Review the dry run before launching, since the new default uses more allowance.
 
 Reports appear in `runs/<run-id>/summary.md` and the adjacent JSON files. Raw logs,
 patches, and isolated worker checkouts stay under ignored `.runtime/`. The harness

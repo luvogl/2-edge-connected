@@ -7,8 +7,11 @@ context_files = [
   "notes/2ECSS_Special_Cases_Proofs.tex",
   "references/README.md",
 ]
-max_parallel = 3
+max_parallel = 8
 timeout_seconds = 1800
+message_board = true
+discussion_rounds = 1
+max_messages_per_job = 30
 # Requested research configuration: GPT-6.1 Sol, extra-high reasoning.
 model = "gpt-6.1-sol"
 reasoning_effort = "xhigh"
@@ -27,3 +30,28 @@ task = "tasks/002-search-obstructions.md"
 name = "residual-structure"
 role = "alternative"
 task = "tasks/003-residual-structure.md"
+
+[[workers]]
+name = "tree-polyhedra-audit"
+role = "prover"
+task = "tasks/004-tree-polyhedra.md"
+
+[[workers]]
+name = "arborescence-audit"
+role = "prover"
+task = "tasks/005-arborescence-capacities.md"
+
+[[workers]]
+name = "branching-repair"
+role = "alternative"
+task = "tasks/006-branching-repair.md"
+
+[[workers]]
+name = "external-coverage"
+role = "alternative"
+task = "tasks/007-external-coverage.md"
+
+[[workers]]
+name = "adversarial-audit"
+role = "counterexample"
+task = "tasks/008-adversarial-audit.md"
