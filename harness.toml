@@ -9,10 +9,9 @@ context_files = [
 ]
 max_parallel = 3
 timeout_seconds = 1800
-# Empty strings use the built-in Codex/model defaults; user config is ignored.
-# Choose explicit values here only from models and efforts your account supports.
-model = ""
-reasoning_effort = ""
+# Requested research configuration: GPT-6.1 Sol, extra-high reasoning.
+model = "gpt-6.1-sol"
+reasoning_effort = "xhigh"
 
 [[workers]]
 name = "foundation-audit"
