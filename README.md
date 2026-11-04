@@ -15,7 +15,8 @@ The general case x_e in [0,1/2] union {1} remains an open objective in this proj
 - `state.md`: source-reported guarantees, uncovered regime, completed-round findings and next priorities.
 - `claims/ledger.json`: stable claim IDs, source labels/lines, and audit status.
 - `tasks/`: eight bounded research assignments.
-- `handoffs/latest.json`: prior findings, exact assumptions, failed routes, gaps and evidence hashes.
+- `runs/latest-handoff.json`: active automatic handoff pointer (local research history).
+- `handoffs/latest.json`: tracked starting snapshot, used before an automatic handoff exists.
 - `experiments/`: exact helpers for tiny multigraphs, using original edge IDs.
 - `AGENTS.md`: mathematical conventions and reporting rules.
 
@@ -114,18 +115,30 @@ python3 tools/harness.py run --resume RUN_ID
 
 Resume requires unchanged project inputs/base commit and harness code; already valid
 reports in intact stages are reused. If one communicating peer must retry, the whole
-stage and its dependents rerun. Keep raw evidence until export and review. After a round, inspect the verifier,
-review worker patches, curate the findings, and commit a state update through a PR.
+stage and its dependents rerun. Each new round freezes its input handoff, and resume keeps
+that exact context even after another round finishes. Inspect the verifier and evidence
+before explicitly promoting findings into the tracked state or ledger.
 Record failed approaches and unresolved gaps as carefully as successful arguments.
 
 ## Prior evidence and verification
 
-The current handoff carries the completed `20261103T154220Z-36390831` round forward,
-with review status **human_review_pending**. O01 remains open. Its full local evidence
-bundle is at `runs/20261103T154220Z-36390831/bundle/`, with 18 job workspaces and patches,
-reports, and board attachments. This bulk evidence is not committed to GitHub. Restore
-that bundle at the same relative path when moving to another machine. Doctor and run
-verify every indexed hash before model jobs; a Git clone alone does not supply it.
+`automatic_handoff = true` is enabled. A successful round exports its complete evidence
+and writes `runs/RUN_ID/handoff.json`, including coordinator findings, exact assumptions,
+refuted routes, next questions, and the verifier's coverage/gaps. The controller marks it
+**human_review_pending**, verifies its hashes, then atomically activates it through
+`runs/latest-handoff.json`. The next ordinary `run` command uses it automatically.
+No model call or Git commit is needed for this transfer. Source, state and ledger stay
+unchanged, and O01 remains open until a reviewed result establishes otherwise.
+
+The November 4 round `20261104T121124Z-19dbe9ad` is the initial automatic handoff for
+this upgrade. The tracked `handoffs/latest.json` preserves November 3 as a starting
+snapshot only. Workers receive the selected current handoff in `.harness-input/` so
+later rounds can move past completed targets within their assigned research areas.
+
+Generated handoffs and evidence bundles are local and are not pushed to GitHub. To move
+machines, restore `runs/latest-handoff.json`, its referenced run's `handoff.json` and
+`bundle/` at the same relative paths; retain earlier bundles for older provenance.
+Doctor/run verify the selected bundle. A Git clone alone does not supply this history.
 
 Questions now have owners and open/answered/resolved states; only the requester closes
 an objection with an independent reply. Read acknowledgments, duplicate-post suppression,
@@ -135,13 +148,16 @@ explicit gaps for checks it did not perform. Script success is separate from pro
 
 ```sh
 python3 tools/harness.py progress --run-id RUN_ID
-python3 tools/harness.py export --run-id RUN_ID --output runs/RUN_ID/bundle
+python3 tools/harness.py handoff --run-id RUN_ID  # offline backfill or publication retry
 ```
 
-After a future round, export complete evidence, review the reports, and explicitly update
-the handoff/state. Never promote a claim merely because agents agree or a script passes.
-Report schema v2 changes the harness fingerprint: start a new round after this upgrade;
-old completed runs remain exportable, but do not resume under this version.
+If export or activation fails, research jobs stay completed and the previous active
+handoff is preserved. The command above retries publication without repeating research;
+a new launch also recovers a completed round interrupted before handoff publication.
+Failed or unfinished research is never activated. An older resumed round cannot replace
+a newer handoff. Keep automatic findings pending review; tracked state changes remain
+an explicit integration step. Start a new round after this harness upgrade; the existing
+completed round can be handed off without resuming it under changed code.
 
 ## Offline checks
 

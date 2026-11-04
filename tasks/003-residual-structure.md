@@ -1,6 +1,10 @@
 # Unit-edge bridges in the residual regime
 
-Start from the prior path and supplied-pairing candidates in `handoffs/latest.json`. Focus on cycle groupings when no qualifying partner matching exists. Keep the old path result as an input with its explicit hypotheses, rather than repeating its discovery.
+Use the current handoff to identify what is already settled and choose the next unresolved
+question within this assignment. Outside a harness job, use the handoff selected by
+`runs/latest-handoff.json`, falling back to the tracked `handoffs/latest.json` seed.
+
+Start from the prior path and supplied-pairing candidates in the supplied `.harness-input/prior-handoff.json`. Focus on cycle groupings when no qualifying partner matching exists. Keep the old path result as an input with its explicit hypotheses, rather than repeating its discovery.
 
 Study feasible x in [0,1/2] union {1} whose unit-edge graph has bridges. Use the
 source's contraction argument and 2L-f baseline as conditional ingredients, with

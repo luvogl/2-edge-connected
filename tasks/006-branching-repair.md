@@ -1,6 +1,10 @@
 # Repair branching unit-edge structures
 
-Start from the prior star and fixed six-block double-star candidates in `handoffs/latest.json`. Target a two-center, five-leaf double-star next. Separate exact enumeration completeness, convex decomposition, and reduction to distinct original edges. The known fixed-skeleton 4/3 certificate is not an arbitrary-tree theorem.
+Use the current handoff to identify what is already settled and choose the next unresolved
+question within this assignment. Outside a harness job, use the handoff selected by
+`runs/latest-handoff.json`, falling back to the tracked `handoffs/latest.json` seed.
+
+Start from the prior star and fixed six-block double-star candidates in the supplied `.harness-input/prior-handoff.json`. Target a two-center, five-leaf double-star next. Separate exact enumeration completeness, convex decomposition, and reduction to distinct original edges. The known fixed-skeleton 4/3 certificate is not an arbitrary-tree theorem.
 
 Study connected unit-edge graphs whose bridge-block trees branch. Nonunit links retain
 their original identities and coordinates in [0,1/2]; internal fractional bridge coverage

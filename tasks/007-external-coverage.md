@@ -1,6 +1,10 @@
 # Unit bridges covered through other components
 
-Start from EC-PC, EC-TWO, EC-TREE-CUT and their scoped counterexamples in `handoffs/latest.json`. Target an affordable compatible selection bound with rho < 2 on a tree quotient. A feasibility characterization alone does not provide a cost guarantee; coefficient-one extensions already failed.
+Use the current handoff to identify what is already settled and choose the next unresolved
+question within this assignment. Outside a harness job, use the handoff selected by
+`runs/latest-handoff.json`, falling back to the tracked `handoffs/latest.json` seed.
+
+Start from EC-PC, EC-TWO, EC-TREE-CUT and their scoped counterexamples in the supplied `.harness-input/prior-handoff.json`. Target an affordable compatible selection bound with rho < 2 on a tree quotient. A feasibility characterization alone does not provide a cost guarantee; coefficient-one extensions already failed.
 
 Investigate unit components whose bridge cuts obtain essential fractional coverage from
 edges leaving the component. Determine which cut requirements are lost by contracting

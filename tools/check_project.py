@@ -38,6 +38,7 @@ def check(root: Path) -> None:
     for name in paths:
         path = (root / name).resolve()
         assert path.is_relative_to(root.resolve()) and path.is_file(), f"Missing or external project input: {name}"
+    assert type(config.get("automatic_handoff", False)) is bool, "automatic_handoff must be boolean"
     if config.get("handoff_file"):
         handoff_path = (root / config["handoff_file"]).resolve()
         assert handoff_path.is_relative_to(root.resolve()), "External handoff path"

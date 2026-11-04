@@ -1,6 +1,10 @@
 # Test new repair targets against the preserved obstructions
 
-Start from `handoffs/latest.json` and its portable evidence. The previous round already
+Use the current handoff to identify what is already settled and choose the next unresolved
+question within this assignment. Outside a harness job, use the handoff selected by
+`runs/latest-handoff.json`, falling back to the tracked `handoffs/latest.json` seed.
+
+Start from the supplied `.harness-input/prior-handoff.json` and its portable evidence. The previous round already
 found a small-unit-cost, LP-optimal cheap-tree-pair obstruction and the stronger failure
 of a universal 2L+C*f bound. Preserve those as regression cases; do not spend the new
 round rediscovering the same extension failure. This does not refute O01.

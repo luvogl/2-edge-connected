@@ -12,6 +12,8 @@ timeout_seconds = 1800
 message_board = true
 discussion_rounds = 1
 discussion_mode = "targeted"
+automatic_handoff = true
+# Starting snapshot; the latest automatic handoff takes precedence.
 handoff_file = "handoffs/latest.json"
 verification_budget_seconds = 300
 max_reproduction_checks = 16

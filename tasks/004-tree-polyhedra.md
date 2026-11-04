@@ -1,6 +1,10 @@
 # Audit external ingredients of the half-bounded argument
 
-Start from `handoffs/latest.json`. Prioritize the remaining exact source dependencies and applicability to new repair proposals. Audit the surviving half-bound before any 7B/4 quotient use; the previous round corrected a missing hypothesis here.
+Use the current handoff to identify what is already settled and choose the next unresolved
+question within this assignment. Outside a harness job, use the handoff selected by
+`runs/latest-handoff.json`, falling back to the tracked `handoffs/latest.json` seed.
+
+Start from the supplied `.harness-input/prior-handoff.json`. Prioritize the remaining exact source dependencies and applicability to new repair proposals. Audit the surviving half-bound before any 7B/4 quotient use; the previous round corrected a missing hypothesis here.
 
 Audit the exact external prerequisites used by C01–C03: the spanning-tree dominant,
 graphic-matroid intersection/packing, and the parity or Q-join assertion. Work from the

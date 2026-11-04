@@ -1,6 +1,10 @@
 # Challenge cross-agent assumptions
 
-Start from `handoffs/latest.json`, preserving the known failed extensions as regression tests. Prioritize new larger-double-star and tree-quotient claims, and check whether changed assumptions invalidate dependencies. Close resolved board objections explicitly with the independent reply ID.
+Use the current handoff to identify what is already settled and choose the next unresolved
+question within this assignment. Outside a harness job, use the handoff selected by
+`runs/latest-handoff.json`, falling back to the tracked `handoffs/latest.json` seed.
+
+Start from the supplied `.harness-input/prior-handoff.json`, preserving the known failed extensions as regression tests. Prioritize new larger-double-star and tree-quotient claims, and check whether changed assumptions invalidate dependencies. Close resolved board objections explicitly with the independent reply ID.
 
 Act as a skeptical researcher during exploration, before the independent final verifier.
 Read the source conventions first, then check the message board at work checkpoints.

@@ -1,5 +1,10 @@
 # Research state
 
+This is the manually maintained snapshot of the November 3 findings. The current
+automatic handoff, selected by `runs/latest-handoff.json` and supplied to workers as
+`.harness-input/prior-handoff.json`, carries subsequent results and next questions.
+Completion updates that local handoff without promoting the ledger or rewriting this file.
+
 Imported on 2026-11-03 from the user's October 2026 working note
 `notes/2ECSS_Special_Cases_Proofs.tex`. The note is preserved byte-for-byte, with a SHA-256
 record in `notes/source-provenance.json`. The imported ledger remains source-reported. Agent audits from completed rounds are summarized below and still require human review.
@@ -75,5 +80,6 @@ did not rerun every large experiment; successful completion is not complete veri
 The portable bundle is at `runs/20261103T154220Z-36390831/bundle/`; it preserves all
 18 completed job workspaces, reports and patches, plus the board evidence. Its manifest
 hash is pinned in the handoff. It is a local evidence artifact, not part of Git history.
-Restore this bundle at the same project-relative location on another machine before
-starting a new round. The harness verifies its hashes before any model jobs start.
+This bundle is the tracked starting handoff. An active automatic handoff takes precedence.
+When moving machines, restore the active pointer, its handoff and its referenced bundle
+at the same relative paths. The harness verifies their hashes before any model jobs start.
