@@ -1,0 +1,1767 @@
+\documentclass[11pt]{article}
+
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=green!40!black,urlcolor=blue!55!black]{hyperref}
+\usepackage[capitalise,nameinlink,noabbrev]{cleveref}
+
+\hypersetup{pdftitle={Breaking the Factor of Two for Weighted 2-Edge-Connected Spanning Subgraphs with Bounded Weights}}
+
+% ---------------------------------------------------------------------------
+% Theorem environments
+% ---------------------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{claim}[theorem]{Claim}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\crefname{claim}{Claim}{Claims}
+\crefname{algorithm}{Algorithm}{Algorithms}
+\crefname{line}{line}{lines}
+\numberwithin{equation}{section}
+
+% ---------------------------------------------------------------------------
+% Macros
+% ---------------------------------------------------------------------------
+\newcommand{\EE}{\mathbb{E}}
+\newcommand{\Prb}{\mathbb{P}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\OPT}{\mathrm{OPT}}
+\DeclareMathOperator{\Drop}{Drop}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\lca}{lca}
+\DeclareMathOperator{\capac}{cap}
+\newcommand{\zlp}{z_{\mathrm{LP}}}
+\newcommand{\pos}[1]{(#1)_+}
+\newcommand{\Lo}{L_{\mathrm{o}}}
+\newcommand{\dem}{\mathrm{dem}}
+\newcommand{\rbar}{\bar r}
+\newcommand{\jbar}{\bar j}
+\newcommand{\vin}{v^{\mathrm{in}}}
+\newcommand{\vout}{v^{\mathrm{out}}}
+\newcommand{\Greedy}{\textup{\textsc{Greedy}}}
+
+\title{Breaking the Factor of Two for Weighted 2-Edge-Connected\\
+       Spanning Subgraphs with Bounded Weights}
+% TODO: authors and affiliations.
+\author{Anonymous Author(s)}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+In the weighted $2$-edge-connected spanning subgraph problem ($2$-ECSS), we
+are given an undirected multigraph $G=(V,E)$ with nonnegative edge weights,
+and the goal is to find a cheapest set $H$ of edges such that $(V,H)$ is
+$2$-edge-connected. Zero-weight edges model parts of the network that are
+already installed. For example, the weighted tree augmentation problem is the
+special case in which the zero-weight edges form a spanning tree. For
+weighted $2$-ECSS the best known approximation factor is~$2$. Improvements
+are known for structured special cases, such as tree and connectivity
+augmentation, and for weights in $\{0,1\}$.
+
+We show that factor~$2$ can be beaten whenever the positive weights are
+bounded. If
+the ratio between the largest and the smallest positive weight is at most a
+constant~$K$, a deterministic polynomial-time algorithm computes a solution
+of cost at most $(2-10^{-17}K^{-6})$ times the optimum of an LP relaxation.
+This relaxation strengthens the cut LP by $\{0,\frac12\}$-Chv\'atal--Gomory
+cuts and by a new family of \emph{thin-set price inequalities}. Zero-weight
+edges are unrestricted. When all weights are positive, we obtain a
+similar guarantee under the weaker assumption that the \emph{surpluses}
+$c_e-c_{\min}$ have bounded ratio, which covers, for instance, instances with
+two arbitrary distinct weights.
+
+The algorithm distinguishes two regimes of the LP solution. In the first,
+the LP solution has slack in its degree constraints or places substantial
+mass on internal or nearly integral links. Here we pack two arborescences,
+extract a cheap connecting tree, and complete it by a relative greedy
+algorithm over thin sets, whose progress is certified by the thin-set price
+inequalities. Otherwise, a randomly layered bipartite matching joins the
+components of the zero-weight edges into few long paths at roughly LP cost,
+and bounded
+weights pay for completing the resulting path forest. Randomness is removed
+using three-wise independence, and the LP is handled by a round-or-separate
+ellipsoid scheme.
+\end{abstract}
+
+\thispagestyle{empty}
+\newpage
+\setcounter{page}{1}
+
+% ===========================================================================
+\section{Introduction}\label{sec:intro}
+% ===========================================================================
+
+Designing cheap networks that survive the failure of a single link is one of
+the most basic problems in survivable network design. In the \emph{weighted
+$2$-edge-connected spanning subgraph problem} ($2$-ECSS) we are given an
+undirected multigraph $G=(V,E)$ with weights $c\colon E\to\Q_{\ge0}$ and seek
+a minimum-weight set $H\subseteq E$ such that $(V,H)$ is connected and has no
+bridge. Each edge can be bought at most once, and parallel edges are distinct
+objects. Khuller and Vishkin~\cite{KV94} gave a $2$-approximation based on
+arborescence packings, and Jain's iterative rounding~\cite{Jai01} gives
+factor~$2$ for the much more general survivable network design problem. For
+general weights, factor~$2$ remains, to the best of our knowledge, the best
+known for $2$-ECSS.
+
+We allow zero-weight edges, which model parts of the network that are
+already installed. They make the problem considerably richer. Buy all of
+them for free and contract their $2$-edge-connected components. The
+zero-weight edges that remain form a forest~$F$, which we call the
+\emph{free forest} (\cref{lem:normalize}). The task is then to buy a cheapest
+set of positive-weight edges, called \emph{links}, whose union with $F$ is
+$2$-edge-connected. Several well-studied problems are special cases. The
+\emph{tree augmentation problem} (TAP) is the case where $F$ is a spanning
+tree. The matching augmentation problem~\cite{CDGKN20} is the case where the
+zero-weight edges form a matching and all other edges have unit weight. If
+all weights are positive, then $F=\varnothing$.
+
+Over the last decade, factor~$2$ has been broken for several of these special
+cases: for TAP, first with unit and bounded weights and eventually with
+general weights~\cite{Adj19,FGKS18,TZ21,TZ22}; for connectivity
+augmentation~\cite{BGJ20,CTZ21,TZ23}; and for $2$-ECSS with weights in
+$\{0,1\}$, where the free forest is arbitrary~\cite{GJT22}. For weighted
+$2$-ECSS beyond weights in $\{0,1\}$, however, we are not aware of any factor
+below~$2$, even when all positive weights lie in $[1,K]$ for a constant
+$K>1$. For TAP, bounded weights~\cite{Adj19,FGKS18} were the first step
+beyond unit weights. This paper takes the analogous step for $2$-ECSS.
+
+% ---------------------------------------------------------------------------
+\subsection{Our results}\label{sec:results}
+% ---------------------------------------------------------------------------
+
+Our main result is an LP-relative approximation algorithm for weighted
+$2$-ECSS whose margin below~$2$ depends only on the ratio between the largest and the
+smallest positive weight. The relaxation $\zlp$ is defined in
+\cref{def:zlp}. It consists of the cut relaxation, its
+$\{0,\frac12\}$-Chv\'atal--Gomory closure, and a new family of
+\emph{thin-set price inequalities} (\cref{sec:thin}).
+
+\begin{theorem}[Main theorem]\label{thm:main}
+Let $K\ge1$ be a fixed rational number. There is a deterministic
+polynomial-time algorithm that, given a feasible instance $(G,c)$ of
+weighted $2$-ECSS with nonnegative rational weights in which the ratio
+between the largest and the smallest positive weight is at most~$K$, returns
+a feasible solution $H$ with
+\begin{equation}\label{eq:main}
+  c(H)\ \le\ \Big(2-\frac{10^{-17}}{K^{6}}\Big)\,\zlp
+      \ \le\ \Big(2-\frac{10^{-17}}{K^{6}}\Big)\,\OPT .
+\end{equation}
+The statement allows any number of zero-weight edges, which may form an
+arbitrary subgraph, and any number of distinct weights. The running time is polynomial for every
+fixed~$K$, with a degree that depends on~$K$.
+\end{theorem}
+
+When all weights are positive, we can replace the bounded ratio of the
+weights by a bounded ratio of their \emph{surpluses} over the minimum
+weight.
+
+\begin{theorem}[Bounded surpluses]\label{thm:surplus}
+Let $K_s\ge1$ be a fixed rational number. There is a deterministic
+polynomial-time algorithm for weighted $2$-ECSS with positive rational
+weights that achieves approximation factor $2-10^{-17}/(2K_s^{6})$ on every
+instance in which the positive surpluses $c_e-c_{\min}$, where
+$c_{\min}=\min_{e\in E}c_e$, have ratio at most $K_s$ between the largest and
+the smallest one.
+\end{theorem}
+
+The two conditions are incomparable. Weights in $\{1,M\}$ for an arbitrarily
+large $M$ satisfy the surplus condition with $K_s=1$ but have unbounded
+ratio $K=M$. Conversely, weights $\{1,1+\varepsilon,2\}$ have $K=2$ but
+$K_s=1/\varepsilon$. As for \cref{thm:main}, the guarantee of
+\cref{thm:surplus} is relative to an LP relaxation (\cref{sec:surplus}).
+
+\paragraph{Remarks.}
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \emph{Integrality gap.} Since the guarantee is LP-relative, the
+  integrality gap of the relaxation of \cref{def:zlp} is at most
+  $2-10^{-17}K^{-6}$ on instances with weight ratio at most~$K$. In fact the
+  proof only uses the box constraints, the cut constraints and the thin-set
+  price inequalities, so the bound holds against this weaker relaxation as
+  well (\cref{rem:weaker-lp}).
+\item \emph{Constants.} We have made no attempt to optimize the constants.
+  The margin $10^{-17}K^{-6}$ is dictated by the analysis of the path branch
+  (\cref{sec:matching,sec:finish}) and by the quadratic savings in
+  \cref{lem:savings}.
+\item \emph{Unit weights.} For $K=1$, all positive weights are equal, so
+  \cref{thm:main} is a statement about $2$-ECSS with weights in $\{0,1\}$.
+  For this case, Grandoni, Jabal Ameli and
+  Traub~\cite{GJT22} obtained a far better factor. The point of
+  \cref{thm:main} is that it tolerates non-uniform weights.
+\item \emph{Where boundedness is used.} Only one step of the analysis uses
+  the weight bound: after the layered matching, we buy $O(p+k/t)$ links
+  \emph{by count} rather than by LP mass (\cref{rem:where-bounded}). All
+  other steps work for arbitrary nonnegative weights.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\subsection{Related work}\label{sec:related}
+% ---------------------------------------------------------------------------
+
+\paragraph{$2$-ECSS and survivable network design.}
+Weighted $2$-ECSS is NP-hard, since it contains the Hamiltonian cycle
+problem. A $2$-approximation follows from computing a minimum-cost pair of
+arc-disjoint arborescences~\cite{Edm73,KV94}, and Jain's iterative
+rounding~\cite{Jai01} gives factor~$2$ relative to the cut LP for the
+general survivable network design problem. For unit weights there has been
+steady progress, from $3/2$~\cite{KV94} to $4/3$~\cite{SV14} and
+$118/89$~\cite{GGJ23}, with further improvements since then
+(e.g.,~\cite{KN23}). For general weights, we are not aware of any factor
+below~$2$.
+
+\paragraph{Tree and connectivity augmentation.}
+Frederickson and J\'aJ\'a~\cite{FJ81} gave a $2$-approximation for weighted
+TAP. For unit weights, a long line of
+work~\cite{Nag03,EFKN09,KN16,GKZ18,CTZ21} gave factors well below~$2$. The
+cut LP for TAP has integrality gap at least $3/2$~\cite{CKKK08}. For weighted
+TAP, Adjiashvili~\cite{Adj19} gave the first factor below~$2$ for bounded
+weights. Fiorini, Gro\ss, K\"onemann and Sanit\`a~\cite{FGKS18} improved this
+to $3/2+\varepsilon$ using $\{0,\frac12\}$-Chv\'atal--Gomory
+cuts~\cite{Chv73,CF96}, which also appear in our relaxation. Traub and
+Zenklusen removed the boundedness assumption, first with factor
+$1+\ln2+\varepsilon$~\cite{TZ21} and then with
+$1.5+\varepsilon$~\cite{TZ22}. Our packing branch uses two of their
+ingredients: the relative greedy algorithm over thin sets and the
+decomposition theorem of~\cite{TZ21}. For the connectivity augmentation
+problem, factor~$2$ was first broken by Byrka, Grandoni and Jabal
+Ameli~\cite{BGJ20}, with subsequent improvements~\cite{CTZ21} and an
+extension to weighted instances~\cite{TZ23}.
+
+\paragraph{Zero-weight edges.}
+Grandoni, Jabal Ameli and Traub~\cite{GJT22} gave the first approximation
+below~$2$ for $2$-ECSS with weights in $\{0,1\}$, where the zero-weight edges
+may form an arbitrary forest after contraction. We borrow from their work the
+idea of reading a connecting tree and a family of up-links off a packing of
+two arborescences. For the matching augmentation problem, where the
+zero-weight edges form a matching, a $7/4$-approximation is
+known~\cite{CDGKN20}. To the best of our knowledge, no factor below~$2$ was
+previously known for weighted $2$-ECSS beyond weights in $\{0,1\}$, even with
+positive weights in $[1,K]$ for a constant $K>1$.
+
+\paragraph{Techniques.}
+The relative greedy algorithm goes back to Zelikovsky~\cite{Zel96} and has
+been used for tree augmentation by Cohen and Nutov~\cite{CN13} and by
+Traub and Zenklusen~\cite{TZ21}. We do not solve our relaxation explicitly.
+Instead we use the rounding algorithm as a separation oracle inside the
+ellipsoid method~\cite{GLS88}, in the spirit of the round-or-cut
+framework~\cite{CFLP00}. The path branch is derandomized with three-wise
+independent families~\cite{AS16}, and the surplus extension uses the
+polyhedral description of $T$-joins due to Edmonds and
+Johnson~\cite{EJ73}.
+
+% ===========================================================================
+\section{Technical overview}\label{sec:overview}
+% ===========================================================================
+
+We describe the main ideas informally. The precise statements are in
+\cref{sec:prelim,sec:thin,sec:packing,sec:savings,sec:matching,sec:sparse,sec:finish,sec:algorithm}.
+
+\paragraph{Setup and parameters.}
+After a standard normalization (\cref{lem:normalize}), the zero-weight
+edges form a forest~$F$, the free forest, and all other edges, called links,
+have weights in $[1,K]$. There are no loops, and at most two edges join any
+pair of vertices. Let $x$ be
+a solution of the cut relaxation and let $z=c^\top x$. We call the
+connected components of $(V,F)$, including isolated vertices, \emph{free
+components}, and let $k$ be their number. A link is \emph{exterior} if it
+joins two different free components and \emph{internal} otherwise. Four
+quantities govern the algorithm:
+\[
+  d=x(L)-k,\qquad
+  I=\sum_{e\text{ internal}}c_ex_e,\qquad
+  \Delta=\frac{I+\sum_{e\text{ exterior}}c_ex_e^2}{z},\qquad
+  \gamma=\frac{10^{-8}}{K^{3}} .
+\]
+The degree constraints of the cut LP imply $d\ge0$ (\cref{lem:degree}). The
+quantity $d$ is the \emph{degree slack}: if $d=0$, then every free component
+receives exactly its minimum link degree. The quantity $I$ is the price
+spent inside free components. The quantity $\Delta$ is large when $x$ spends
+much on internal links or on exterior links with large values~$x_e$.
+
+\paragraph{The baseline: two arborescences.}
+Bidirect every edge and give each orientation of a link $e$ capacity $x_e$
+and each orientation of a free edge capacity~$1$. Every cut is entered with
+capacity at least~$2$, so by Edmonds' theorem the capacities dominate a
+convex combination of pairs $D$ of arc-disjoint spanning arborescences, with
+$\EE[c(D)]\le 2z$ (\cref{lem:packing}). Buying the edges of~$D$ already
+gives a $2$-approximation. Following~\cite{GJT22}, we read $D$ differently.
+We choose a tree $Q$ of exterior links represented in~$D$ that connects the
+free components. Then $T=F\cup Q$ is a spanning tree, and the remaining arcs
+of~$D$ yield a family $U$ of \emph{up-links} with pairwise edge-disjoint
+paths covering~$T$, of total price at most $c(D)-c(Q)$
+(\cref{lem:initial-cover}). Buying $Q\cup U$ is again a $2$-approximation.
+To improve on this, we must either cover $T$ more cheaply than~$U$ or pay
+less than $c(Q)$ for the connecting tree.
+
+\paragraph{The packing branch: relative greedy certified by the LP.}
+We cover $T$ by the relative greedy algorithm of~\cite{TZ21,Zel96} with
+reference solution~$U$. In each step it buys a $b$-thin set $C$ of links
+minimizing the ratio of its price to the price of the up-links of~$U$ it
+makes redundant. Classical analyses compare with an optimal cover of~$T$. We
+instead compare with the LP, through the \emph{thin-set price inequalities}
+\begin{equation*}
+  \sum_{e\in L\setminus T}c_ex_e\ \ge\ (1-\eta)\,c(U)\,h_T(U),
+\end{equation*}
+where $h_T(U)$ is the best such ratio over all $b$-thin sets. They are
+valid for integral solutions by the decomposition theorem
+of~\cite{TZ21} (\cref{lem:validity}). There are exponentially many of them,
+but the greedy algorithm only needs the inequalities for the reference
+families it actually meets. If one fails, it is returned as a separating
+hyperplane. If all hold, the greedy step with remaining reference price~$u$
+pays at most $\min\{1,a/u\}$ per unit of reference price removed, where
+$a\approx z-\sum_{e\in Q}c_ex_e$ is the LP's off-tree spending. Integrating
+gives the completion cost
+\[
+  \Phi_a(v)=\int_0^v\min\{1,a/t\}\,dt=a\big(1+\log(v/a)\big)\qquad(v>a)
+\]
+for an initial reference price $v=c(U)$ (\cref{lem:greedy}). By concavity,
+the expected total cost is at most
+$\rbar+\Phi_{(z-\jbar)/(1-\eta)}(2z-\rbar)$, where $\rbar$ and $\jbar$ are
+the expected price and expected fractional price of~$Q$
+(\cref{cor:packing-branch}). Since $\Phi_a(v)\le v$, this never exceeds~$2z$.
+It saves $z\,g(s)$ with $g(s)=s-\log(1+s)\approx s^2/2$ whenever $v-a\ge sz$
+(\cref{lem:savings}).
+
+There are two ways to choose the connecting tree such that $v-a$ is large
+(\cref{sec:savings}). A minimum spanning tree for the discounted prices
+$c_e-1$ has expected price $\rbar\le z-d$, because a connecting tree has
+exactly $k-1$ links and every link costs at least~$1$. This gives $v-a\ge d$.
+A minimum spanning tree for the prices $c_e(1-x_e)$ satisfies
+$\rbar-\jbar\le(1-\Delta)z$, which gives $v-a\ge\Delta z$. Hence, whenever
+$d\ge\gamma z$ or $\Delta\ge\gamma$, the packing branch returns either a
+violated inequality or a solution of price at most $(2-4\cdot10^{-17}K^{-6})z$
+(\cref{cor:packing-margin}).
+
+\paragraph{The path branch: a layered matching.}
+It remains to handle the case $d<\gamma z$ and $\Delta<\gamma$. Here $x$ is
+nearly degree-tight, spends almost nothing on internal links, and its
+exterior links have small values on average. We first make the free forest
+a disjoint union of paths by temporarily turning at most $2d$ free edges at
+high-degree vertices into links of price~$1$ (\cref{lem:path-reduction}).
+The ends of the free paths are \emph{terminals}. The restriction of $x$ to
+exterior links between terminals is then almost a fractional perfect
+matching of the terminals, with mass at least $k-d-I$
+(\cref{lem:terminal-links}).
+
+We use this structure to link the free paths into few long paths. Every
+free path receives a random orientation, which picks an entry and an exit
+terminal, and a random layer in $\Z/\ell\Z$ with $\ell=\Theta(K)$. We keep
+only link directions from the exit of a path in layer~$i$ to the entry of a
+path in layer~$i+1$, and rescale them by~$2\ell$. This yields a bipartite
+fractional matching whose expectation is $x_e/2$ in each direction
+(\cref{lem:unbiased}). The rescaling inflates variances by a factor~$\ell$.
+Since $\Delta$ is small, however, the loads still concentrate, and capping
+them at one loses only $2d+O(\sqrt{k\ell\Delta z})$ (\cref{lem:overload}).
+Rounding gives an integral matching whose arcs form paths and cycles of free
+paths. Layers advance by one along every arc, so each cycle has length at
+least~$\ell$, and breaking all cycles loses at most $k/\ell$ links. The
+outcome is a spanning path forest with
+\[
+  p\ \le\ k/\ell+3d+I+12\sqrt{k\ell\Delta z}
+\]
+paths in expectation, bought at expected price at most~$z$
+(\cref{lem:path-forest}).
+
+\paragraph{Completing a path forest, where bounded weights enter.}
+Completing a forest of $p$ paths to a $2$-edge-connected graph costs
+$O(Kp)$ plus a small residual term. First, at most $4p$ links between
+different paths suffice to make every other such link redundant
+(\cref{lem:sparse}). The construction uses the block structure of the
+quotient graph on the paths and keeps links at extreme attachment positions.
+Second, we cut each path into chains spanning at most $t=\Theta(K)$
+terminal gaps. On each chain we buy the links realizing the longest prefix
+and the longest suffix, which makes every link that leaves its chain
+redundant (\cref{lem:chains}). Each of these $O(p+k/t)$ links costs at
+most~$K$. Since $k\le z$, their total is at most $0.1z$ plus lower-order
+terms. This is the only place where the weight bound is used. The remaining
+links are local to a chain. Those with a non-terminal endpoint carry
+fractional price at most $2Kd$. Those joining two terminals of the same
+chain are only $O(kt)$ many, so by Cauchy--Schwarz their fractional price is
+at most $\sqrt{2Kk(t+1)\Delta z}$ (\cref{lem:residual}). A factor-$2$
+completion of this residual instance finishes the solution. Altogether the
+path branch costs less than $1.301\,z$ (\cref{lem:path-branch}).
+
+\paragraph{Derandomization and the LP.}
+The analysis of the path branch only uses three-wise independence of the
+random states of the free paths. We therefore enumerate a polynomial-size
+three-wise independent family given by quadratic polynomials over a finite
+field (\cref{lem:derand}). Both branches either return a cheap integral
+solution or a violated valid inequality. We embed them into the ellipsoid
+method and search over geometrically increasing budgets
+(\cref{sec:algorithm}), which yields \cref{thm:main}.
+
+\paragraph{Bounded surpluses.}
+For \cref{thm:surplus}, we apply \cref{thm:main} to the instance whose
+weights are the surpluses, in which all edges of minimum weight become
+free. We then combine the result with two
+simple completions: a tree plus one backup edge per tree edge, and a tree
+plus a minimum $T$-join. Balancing the two gives the bound
+(\cref{sec:surplus}).
+
+\paragraph{Organization.}
+\Cref{sec:prelim} fixes notation, normalizes instances and collects degree
+facts. \Cref{sec:thin} introduces the thin-set price inequalities and the
+relaxation. \Cref{sec:packing,sec:savings} analyze the packing branch.
+\Cref{sec:matching,sec:sparse,sec:finish} analyze the path branch.
+\Cref{sec:algorithm} derandomizes, embeds the rounding in the ellipsoid
+method, and proves \cref{thm:main}. \Cref{sec:surplus} proves
+\cref{thm:surplus}, and \cref{sec:conclusion} concludes.
+
+% ===========================================================================
+\section{Preliminaries}\label{sec:prelim}
+% ===========================================================================
+
+\paragraph{Notation.}
+All graphs are undirected multigraphs. Parallel edges are distinct, and
+every edge can be bought at most once. For $A\subseteq E$ and
+$S\subseteq V$, we write $\delta_A(S)$ for the set of edges of $A$ with
+exactly one endpoint in~$S$, and $\delta_A(v)=\delta_A(\{v\})$. For a vector
+$x\in\mathbb{R}^E$ and $A\subseteq E$, we write $x(A)=\sum_{e\in A}x_e$ and
+$c(A)=\sum_{e\in A}c_e$. We use $\pos{y}=\max\{y,0\}$ and the natural
+logarithm $\log$. An instance of weighted $2$-ECSS is a pair $(G,c)$ with
+$G=(V,E)$ and weights $c\colon E\to\Q_{\ge0}$. A set $H\subseteq E$ is
+\emph{feasible} if $(V,H)$ is $2$-edge-connected, and $\OPT$ denotes the
+minimum weight of a feasible set. The instance is feasible if and only if
+$(V,E)$ is $2$-edge-connected, which can be tested in polynomial time. We
+assume feasibility and $|V|\ge2$ throughout.
+
+\subsection{Normalization and the free forest}
+
+\begin{lemma}[Normalization]\label{lem:normalize}
+Given a feasible instance $(G,c)$ of weighted $2$-ECSS in which the ratio of
+the largest to the smallest positive weight is at most~$K$, one can compute
+in polynomial time an instance $(G',c')$ with $G'=(V',E')$ and a scaling
+factor $\mu>0$ with the following properties.
+\begin{enumerate}[label=(\roman*),itemsep=1pt]
+\item The zero-weight edges of $G'$ form a forest~$F'$.
+\item $G'$ has no loops.
+\item Any two distinct vertices of $G'$ are joined by at most two edges of
+  $G'$, counting edges of $F'$.
+\item Every edge $e\in E'\setminus F'$ satisfies $c'_e\in[1,K]$.
+\item $\OPT'=\mu\cdot\OPT$, where $\OPT'$ is the optimum of $(G',c')$.
+  Every set $H'\subseteq E'\setminus F'$ for which $(V',F'\cup H')$ is
+  $2$-edge-connected maps in polynomial time to a feasible solution $H$ of
+  $(G,c)$ with $\mu\, c(H)\le c'(H')$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Let $E_0$ be the set of zero-weight edges. Buy all of~$E_0$, which costs
+nothing, and contract every connected component of the graph obtained from
+$(V,E_0)$ by deleting its bridges. Each contracted piece is connected and
+bridgeless, and the bridges of $(V,E_0)$ that survive form a forest~$F'$. A
+cut between contracted vertices lifts to a cut of the original graph crossed
+by the same edges. Hence a feasible solution before contraction, restricted
+to the edges that do not become loops, is feasible after it. Conversely, a
+solution $H'$ of the contracted instance expands to the solution $H'\cup E_0$
+of the same weight: after the failure of any single edge, the contracted
+pieces remain connected, because they are bridgeless, and the contracted
+graph remains connected. Hence feasibility and the optimum are preserved.
+Edges with both endpoints in one piece become loops and are deleted.
+
+Next, between every pair of vertices keep at most two edges: the edge
+of~$F'$, if any, followed by the cheapest other edges. Let $H$ be any
+feasible solution. Replacing the edges of $H$ between this pair by the
+cheapest kept ones, up to the same number but at most two in total with the
+free edge, does not increase the weight. Every cut crossed by this pair still
+has at least $\min\{\text{former count},2\}$ of these edges, so feasibility
+is preserved. Finally, divide all weights by the smallest positive weight
+$c_{\min}^+$ and let $\mu=1/c_{\min}^+$. The surviving positive weights form
+a subset of the original ones, so they lie in $[1,K]$.
+\end{proof}
+
+\paragraph{The free forest.}
+From now on we work with a normalized instance and drop the primes. We write
+$F$ for the forest of zero-weight edges and call it the \emph{free forest}.
+Its edges are \emph{free}, and the edges of $L=E\setminus F$ are
+\emph{links}. Free edges cost nothing, so we always buy all of $F$ and
+describe a solution by its set of links $H\subseteq L$, called a
+\emph{purchase}. A purchase is \emph{feasible} if $(V,F\cup H)$ is
+$2$-edge-connected, and its price is $c(H)$. If all input weights are
+positive, then $F=\varnothing$. The connected components of $(V,F)$,
+including isolated vertices, are the \emph{free components}, and $k$ denotes
+their number. A link is \emph{exterior} if its endpoints lie in different
+free components and \emph{internal} otherwise, and $\Lo\subseteq L$ denotes
+the set of exterior links. Finally, $\deg_F(v)=|\delta_F(v)|$.
+
+\subsection{The cut relaxation and its Chv\'atal--Gomory closure}
+
+Fixing the free edges to one, the cut relaxation of $2$-ECSS on a
+normalized instance reads
+\begin{equation}\label{eq:cut}
+  0\le x_e\le 1\quad(e\in L),\qquad
+  x(\delta_L(S))\ \ge\ 2-|\delta_F(S)|\quad(\varnothing\neq S\subsetneq V).
+\end{equation}
+
+\begin{definition}[Bounded Half-CG closure]\label{def:halfcg}
+Write the system~\eqref{eq:cut} as $Ax\ge\beta$ with $\ge$ rows: the cut
+rows, the rows $x_e\ge0$, and the rows $-x_e\ge-1$. For every multiplier
+vector $\lambda\in\{0,\frac12\}^{\mathrm{rows}}$ with finite support, the
+inequality $\lceil\lambda^\top A\rceil\,x\ge\lceil\lambda^\top\beta\rceil$
+is a \emph{$\{0,\frac12\}$-Chv\'atal--Gomory cut}~\cite{Chv73,CF96}. Here the
+rounding of a half-integral left-hand coefficient is justified by
+nonnegativity, and the right-hand side is rounded up. The \emph{bounded
+Half-CG closure} is the set of $x$ that satisfy~\eqref{eq:cut} and all such
+cuts.
+\end{definition}
+
+Every feasible purchase $H$ gives an integral point
+$\chi^H\in\{0,1\}^L$ of the bounded Half-CG closure.
+
+\subsection{Parameters of a fractional solution}
+
+\begin{definition}[Parameters]\label{def:params}
+For $x$ satisfying~\eqref{eq:cut}, let
+\[
+  z=c^\top x=\sum_{e\in L}c_ex_e,\qquad
+  I=\sum_{e\in L\setminus\Lo}c_ex_e,\qquad
+  d=x(L)-k,\qquad
+  \Delta=\frac{I+\sum_{e\in\Lo}c_ex_e^2}{z}.
+\]
+\end{definition}
+
+\begin{lemma}[Degree accounting]\label{lem:degree}
+Let $x$ satisfy~\eqref{eq:cut} on a normalized instance with $|V|\ge2$, and
+let $b_F=\sum_{v\in V}\pos{\deg_F(v)-2}$. Then the following hold.
+\begin{enumerate}[label=(\alph*),itemsep=1pt]
+\item\label{it:deg-a} $\sum_{v}x(\delta_L(v))=2x(L)\ge\sum_v\pos{2-\deg_F(v)}=2k+b_F$.
+  In particular $d\ge0$ and $b_F\le 2d$.
+\item\label{it:deg-b} $1\le k\le x(L)\le z$ and $x(L\setminus\Lo)\le I$.
+\item\label{it:deg-c} $0\le d/z\le1$ and $0\le\Delta\le1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\ref{it:deg-a} The equality holds because there are no loops. The
+inequality follows from the singleton cut constraints
+$x(\delta_L(v))\ge2-\deg_F(v)$ together with $x\ge0$. Since $F$ is a forest
+with $k$ components, $\sum_v(2-\deg_F(v))=2|V|-2|F|=2k$, and therefore
+$\sum_v\pos{2-\deg_F(v)}=2k+\sum_v\pos{\deg_F(v)-2}=2k+b_F$.
+Thus $2(k+d)\ge 2k+b_F$.
+\ref{it:deg-b} This follows from~\ref{it:deg-a} and $c_e\ge1$ for
+all links.
+\ref{it:deg-c} We have $d\le x(L)\le z$ and $I+\sum_{\Lo}c_ex_e^2\le
+I+\sum_{\Lo}c_ex_e=z$.
+\end{proof}
+
+\paragraph{Constants.} \Cref{tab:constants} lists the constants used
+throughout. They depend only on~$K$.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Symbol & Value & Role \\
+\midrule
+$\sigma$ & $10^{-17}/K^6$ & final margin, $c(H)\le(2-\sigma)\zlp$\\
+$\eta$ & $10^{-19}/K^6$ & slack in the thin-set price inequalities\\
+$b$ & $\lceil1/\eta\rceil$ & thinness parameter\\
+$\gamma$ & $10^{-8}/K^3$ & threshold between the two branches\\
+$\ell$, $t$ & least power of two $\ge100K$ (so $<200K$) & number of layers; chain length\\
+\bottomrule
+\end{tabular}
+\caption{Constants used throughout the paper.}\label{tab:constants}
+\end{table}
+
+% ===========================================================================
+\section{Thin-set price inequalities and the relaxation}\label{sec:thin}
+% ===========================================================================
+
+Throughout this section we fix a normalized instance, a spanning tree $T$ of
+$G$ with $F\subseteq T$, and a root $r\in V$. For a link $e\in L\setminus T$,
+let $P_T(e)\subseteq T$ be the path in $T$ between its endpoints. We say
+that $e$ \emph{covers} the edges of $P_T(e)$.
+
+\begin{definition}[Shadows, up-links, reference families]\label{def:shadows}
+A \emph{shadow} is a pair $(P,e)$ consisting of a link $e\in L\setminus T$
+and a nonempty subpath $P$ of $P_T(e)$. Its \emph{path} is~$P$ and its
+\emph{price} is~$c_e$. Among shadows with the same path we keep only one of
+minimum price. \emph{Buying} a shadow means buying the link~$e$. A shadow is
+an \emph{up-link} if its path joins a vertex to one of its ancestors with
+respect to~$r$. A \emph{reference family} is a nonempty set $U$ of up-links
+whose paths are pairwise edge-disjoint. For a set $C$ of shadows we define
+\[
+  \Drop_U(C)=\Big\{u\in U:\ P(u)\subseteq\bigcup_{w\in C}P(w)\Big\},
+\]
+where paths are compared as edge sets. For an integer $b\ge1$, the set $C$
+is \emph{$b$-thin} if every vertex lies on the paths of at most $b$ shadows
+of~$C$.
+\end{definition}
+
+\begin{definition}[Thin-set ratio]\label{def:h}
+With $b=\lceil1/\eta\rceil$, let
+\[
+  h_T(U)\ =\ \min\Big\{\frac{c(C)}{c(\Drop_U(C))}\ :\ C\text{ a $b$-thin set of shadows with } c(\Drop_U(C))>0\Big\}.
+\]
+\end{definition}
+
+\begin{lemma}\label{lem:h}
+For every reference family~$U$:
+\begin{enumerate}[label=(\alph*),itemsep=1pt]
+\item\label{it:h-bound} $0<h_T(U)\le1$;
+\item\label{it:h-compute} for fixed $b$, the value $h_T(U)$ and a
+  minimizing set $C$ can be computed in polynomial
+  time~\cite[Lemma~4]{TZ21};
+\item\label{it:h-size} the numerator and the denominator of $h_T(U)$ have
+  encoding length polynomial in the input size.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\ref{it:h-bound} For $u\in U$, the singleton $C=\{u\}$ is $b$-thin and
+satisfies $u\in\Drop_U(C)$, so the ratio is at most $c_u/c_u=1$. All prices
+are at least~$1$, so every ratio is positive.
+\ref{it:h-size} There are at most $|L|\cdot|V|^2$ shadows, so both
+quantities are sums of at most polynomially many input numbers.
+\end{proof}
+
+\begin{definition}[Thin-set price inequality]\label{def:thin-row}
+For every spanning tree $T\supseteq F$, root~$r$, and reference
+family~$U$, the \emph{thin-set price inequality} is
+\begin{equation}\label{eq:thin}
+  \sum_{e\in L\setminus T}c_ex_e\ \ge\ (1-\eta)\,c(U)\,h_T(U).
+\end{equation}
+For fixed $(T,r,U)$ the right-hand side is a constant.
+\end{definition}
+
+Validity rests on the following decomposition theorem of Traub and
+Zenklusen, which we state in the form used here.
+
+\begin{theorem}[Decomposition theorem~{\cite[Theorem~5]{TZ21}}]\label{thm:decomposition}
+Let $W$ be a set of shadows whose paths cover every edge of~$T$, and let $U$
+be a reference family. Then $W$ can be partitioned into $b$-thin sets
+$W_1,\dots,W_q$, with $b=\lceil1/\eta\rceil$, such that the up-links of $U$
+that lie in none of the sets $\Drop_U(W_i)$ have total price at most
+$\eta\,c(U)$.
+\end{theorem}
+% TODO: double-check that the parameters (b = ceil(1/eta), loss eta*c(U))
+% match the exact statement of [TZ21, Theorem 5].
+
+\begin{lemma}[Validity]\label{lem:validity}
+Every feasible purchase $H$ satisfies~\eqref{eq:thin} for every $(T,r,U)$,
+that is, $c(H\setminus T)\ge(1-\eta)\,c(U)\,h_T(U)$.
+\end{lemma}
+
+\begin{proof}
+Let $f\in T$. Exactly one edge of $T$ crosses the fundamental cut of~$f$,
+while $F\cup H$ crosses it at least twice. Since $F\subseteq T$, some link
+of $H\setminus T$ covers~$f$. Replace every link $e\in H\setminus T$ by the
+shadow with path $P_T(e)$. This shadow has price at most~$c_e$. The
+resulting set $W$ covers~$T$ and satisfies $c(W)\le c(H\setminus T)$. Apply
+\cref{thm:decomposition} to obtain $W_1,\dots,W_q$. Each $W_i$ with
+$c(\Drop_U(W_i))>0$ satisfies $c(W_i)\ge h_T(U)\,c(\Drop_U(W_i))$ by
+definition of~$h_T(U)$, and all other $W_i$ have nonnegative price. Hence
+\begin{align*}
+  c(H\setminus T)\ \ge\ \sum_i c(W_i)\ &\ge\ h_T(U)\sum_i c(\Drop_U(W_i))\\
+  &\ge\ h_T(U)\,c\Big(\bigcup_i\Drop_U(W_i)\Big)\ \ge\ (1-\eta)\,c(U)\,h_T(U).
+\end{align*}
+The sum may count an up-link more than once, which only helps.
+\end{proof}
+
+\begin{definition}[The relaxation]\label{def:zlp}
+We let $\zlp$ be the minimum of $c^\top x$ over all $x$ in the bounded
+Half-CG closure (\cref{def:halfcg}) that satisfy~\eqref{eq:thin} for every
+spanning tree $T\supseteq F$, every root~$r$, and every reference
+family~$U$.
+\end{definition}
+
+By \cref{def:halfcg} and \cref{lem:validity}, $\zlp\le\OPT$.
+
+\begin{example}[A thin-set price inequality on three vertices]\label{ex:three}
+Take a free path $a$--$b$--$c$ rooted at~$a$. Each of its two edges has a
+parallel backup link of price~$1$, and a link $ac$ has price~$3/2$. Let
+$T=F$ and use both backups as the reference family~$U$, so $c(U)=2$. Making
+one reference up-link redundant costs at least~$1$, and making both
+redundant costs $3/2$, attained by $\{ac\}$. Hence $h_T(U)=3/4$, and
+\eqref{eq:thin} requires off-tree fractional spending of at least
+$(1-\eta)\cdot2\cdot\frac34$.
+\end{example}
+
+\begin{remark}[Original coordinates]\label{rem:orig-coords}
+\Cref{def:zlp} is stated on the normalized instance. Alternatively, one can
+work in the coordinates of the original multigraph. Impose the bounded
+Half-CG closure on an original vector $x^{\mathrm{orig}}$, adjoin a
+normalized vector $x$ satisfying the boxes, \eqref{eq:cut} and
+\eqref{eq:thin}, and require $c^\top x\le c^\top x^{\mathrm{orig}}$ up to
+the scaling~$\mu$. Every integral solution extends to such a pair by the
+replacements in the proof of \cref{lem:normalize}. Our analysis only uses
+the boxes, \eqref{eq:cut} and \eqref{eq:thin} on the normalized vector, and
+a rounded normalized purchase lifts at its stated cost. Hence all guarantees
+also hold relative to this benchmark.
+\end{remark}
+
+% ===========================================================================
+\section{The packing branch: a connecting tree and its completion}\label{sec:packing}
+% ===========================================================================
+
+Fix $x$ satisfying~\eqref{eq:cut} and a root $r\in V$. Let $\vec G$ be the
+digraph with both orientations of every edge of~$G$. For an arc $a$, let
+$e(a)$ denote its underlying edge, and set $\capac(a)=x_{e(a)}$ if $e(a)\in L$
+and $\capac(a)=1$ if $e(a)\in F$. The price of an arc is the price of its
+edge. For a set $D$ of arcs, $c(D)$ is the total price of its arcs, so an
+edge is counted twice if both of its orientations lie in~$D$.
+
+\subsection{Packing two arborescences}
+
+\begin{lemma}[Arborescence packing]\label{lem:packing}
+One can compute in polynomial time pairs $D_1,\dots,D_m$ with $m$
+polynomial in the input size, together with probabilities
+$\lambda_1,\dots,\lambda_m\ge0$ summing to~$1$, such that the following
+hold.
+\begin{itemize}[itemsep=1pt]
+\item Each $D_i$ is a pair of arc-disjoint spanning out-arborescences of
+  $\vec G$ rooted at~$r$.
+\item $\sum_{i:\,a\in D_i}\lambda_i\le\capac(a)$ for every arc~$a$.
+\end{itemize}
+In particular, if $D$ is drawn according to~$\lambda$, then
+$\EE[c(D)]\le2z$.
+\end{lemma}
+
+\begin{proof}
+Every nonempty $S\subseteq V\setminus\{r\}$ is entered by arcs of total
+capacity $x(\delta_L(S))+|\delta_F(S)|\ge2$ by~\eqref{eq:cut}. By the
+rooted arborescence-packing polytope~\cite[Theorem~4.9 and~(4.8)]{BF10},
+which rests on Edmonds' theorem~\cite{Edm73}, the capacity vector lies in
+the convex hull of arc sets that contain two arc-disjoint spanning
+$r$-arborescences. Directed minimum cuts separate over this polytope. Hence
+a convex decomposition with polynomially many terms can be computed with
+the ellipsoid method~\cite{GLS88}, and a pair of arc-disjoint arborescences
+can be extracted from each arc set in polynomial time~\cite{BF10}. Each arc
+is used with probability at most its capacity. Free arcs cost nothing, and
+each link contributes at most $2x_e$ in expectation, so
+$\EE[c(D)]\le\sum_{e\in L}c_e\cdot2x_e=2z$.
+\end{proof}
+
+\subsection{Connecting trees and the initial reference family}
+
+\begin{definition}[Connecting tree]\label{def:connecting}
+Let $D$ be a pair from \cref{lem:packing}. A \emph{connecting tree} for~$D$
+is a set $Q\subseteq\Lo$ of exterior links, each of which has at least one
+orientation in~$D$, such that $T_D=F\cup Q$ is a spanning tree of~$G$. We
+root $T_D$ at~$r$ and write
+\[
+  r_D=c(Q),\qquad j_D=\sum_{e\in Q}c_ex_e .
+\]
+\end{definition}
+
+Connecting trees exist. Each arborescence of~$D$ is spanning, so the
+exterior links underlying its arcs form a connected spanning subgraph of the
+quotient $G/F$ obtained by contracting the free components, and any spanning
+tree of this subgraph is a connecting tree. The rule for choosing~$Q$ is
+specified in \cref{sec:savings}.
+
+\begin{lemma}[Initial reference family]\label{lem:initial-cover}
+Given $D$ and a connecting tree~$Q$, one can compute in polynomial time a
+reference family $U_D$ with respect to $(T_D,r)$ whose paths cover every
+edge of $T_D$ and satisfy $c(U_D)\le c(D)-r_D$.
+\end{lemma}
+
+\begin{proof}
+For every arc $a=(u,w)\in D$ with $e(a)\notin T_D$, let
+$m=\lca_{T_D}(u,w)$. If $w\neq m$, take the shadow of $e(a)$ whose path is
+the tree path from the head~$w$ up to~$m$. This is a subpath of
+$P_{T_D}(e(a))$ and an up-link. Note that $e(a)\in L$, since
+$F\subseteq T_D$.
+
+\emph{Coverage.} Let $f\in T_D$, and let $S_f$ be the vertex set of the
+subtree below~$f$. Each of the two arborescences contains an arc
+entering~$S_f$, and these two arcs are distinct. The only edge of $T_D$
+crossing $S_f$ is~$f$, and only one of its orientations enters~$S_f$. So one
+of the two arcs, say $a=(u,w)$, satisfies $e(a)\notin T_D$, $u\notin S_f$
+and $w\in S_f$. Then $\lca(u,w)$ is a proper ancestor of every vertex
+of~$S_f$, so the path from $w$ up to $\lca(u,w)$ contains~$f$.
+
+\emph{Price.} Every link of~$Q$ has an arc in~$D$, and that arc
+contributes no shadow. Hence the total price of the shadows is at most
+$c(D)-c(Q)=c(D)-r_D$.
+
+\emph{Edge-disjointness.} If two upward paths share an edge, their tops are
+comparable. Remove from the path with the lower top its entire overlapping
+segment, which the other path covers, and drop empty paths. Ties may be
+broken arbitrarily. Each step keeps every path a subpath of its link's tree
+path, preserves coverage, does not increase prices, and strictly decreases
+the total path length, so the procedure terminates in polynomial time. This
+is the up-link construction of~\cite{GJT22}.
+\end{proof}
+
+\subsection{Relative greedy completion}
+
+\begin{algorithm}[t]
+\caption{\Greedy$(T,r,U,x)$}\label{alg:greedy}
+\begin{algorithmic}[1]
+\State $H\gets\varnothing$
+\While{$U\neq\varnothing$}
+  \State compute a $b$-thin set $C$ attaining $h_T(U)$ (\cref{lem:h})
+  \If{$x$ violates~\eqref{eq:thin} for $(T,r,U)$}
+    \State \Return this inequality
+  \EndIf
+  \State $H\gets H\cup\{\text{links of the shadows in }C\}$;\quad $U\gets U\setminus\Drop_U(C)$
+\EndWhile
+\State \Return $H$
+\end{algorithmic}
+\end{algorithm}
+
+For $a\ge0$ and $v\ge0$ define
+\begin{equation}\label{eq:Phi}
+  \Phi_a(v)=\int_0^v\min\{1,a/t\}\,dt=
+  \begin{cases} v & \text{if } v\le a,\\ a\big(1+\log(v/a)\big) & \text{if } v>a>0,\end{cases}
+  \qquad \Phi_0(v)=0 .
+\end{equation}
+
+\begin{lemma}[Relative greedy]\label{lem:greedy}
+Let $T=T_D$ and $U_0=U_D$ be as in \cref{lem:initial-cover}. Then the
+algorithm \Greedy$(T,r,U_0,x)$ terminates after at most $|V|-1$
+iterations. If it does not
+return a violated inequality~\eqref{eq:thin}, its output $H$ satisfies the
+following.
+\begin{itemize}[itemsep=1pt]
+\item $F\cup Q\cup H$ is $2$-edge-connected.
+\item $c(H)\le\Phi_{a_D}(c(U_0))$ with $a_D=(z-j_D)/(1-\eta)$.
+\end{itemize}
+\end{lemma}
+
+\begin{proof}
+The paths in a reference family are nonempty and edge-disjoint, so
+$|U_0|\le|V|-1$. Every iteration removes at least one element of~$U$,
+because $c(\Drop_U(C))>0$.
+
+\emph{Feasibility.} Every edge of $T$ lies on the path of some $u\in U_0$.
+When $u$ is removed, its path lies in the union of the paths of the bought
+shadows, and each bought link covers the path of its shadow. Hence every
+edge of~$T$ lies on a cycle of $T\cup H$. Since $T$ is spanning, $T\cup H$
+is $2$-edge-connected.
+
+\emph{Cost.} Since $L\cap T=Q$, we have
+$\sum_{e\in L\setminus T}c_ex_e=z-j_D$. Consider an iteration with current
+reference price $u=c(U)$ in which~\eqref{eq:thin} holds. Then
+$h_T(U)\le(z-j_D)/((1-\eta)u)=a_D/u$, and $h_T(U)\le1$ by \cref{lem:h}. The
+iteration reduces the reference price from $u$ to
+$u'=u-c(\Drop_U(C))$ and pays
+\[
+  c(C)=h_T(U)\,(u-u')\ \le\ \min\{1,a_D/u\}\,(u-u')\ \le\ \int_{u'}^{u}\min\{1,a_D/t\}\,dt,
+\]
+because the integrand is nonincreasing in~$t$. Summing over all iterations
+gives $c(H)\le\Phi_{a_D}(c(U_0))$. Counting a physical link once even if it
+is bought several times can only lower the cost.
+\end{proof}
+
+\begin{lemma}[Properties of $\Phi$]\label{lem:Phi}
+The following hold.
+\begin{enumerate}[label=(\alph*),itemsep=1pt]
+\item\label{it:Phi-conc} $(a,v)\mapsto\Phi_a(v)$ is jointly concave on
+  $\mathbb{R}_{\ge0}^2$ and nondecreasing in each argument.
+\item\label{it:Phi-save} For $0<a\le v$ and $w=v-a$, the saving
+  $v-\Phi_a(v)=w-a\log(1+w/a)$ is nondecreasing in $w$ and nonincreasing
+  in~$a$.
+\item\label{it:Phi-eta} For $0\le\eta\le\frac12$, we have
+  $\Phi_{a/(1-\eta)}(v)\le\Phi_a(v)+2\eta v/\mathrm{e}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\ref{it:Phi-conc} The function $\Phi_1$ is concave on $[0,\infty)$, being
+the integral of a nonincreasing function. For $a>0$, $\Phi_a(v)=a\Phi_1(v/a)$
+is its perspective and therefore jointly concave. As $a\to0$, the
+expression tends to $0=\Phi_0(v)$, so concavity extends to $a=0$.
+Monotonicity in $v$ is clear. The derivative in $a$ is
+$\pos{\log(v/a)}\ge0$.
+\ref{it:Phi-save} Differentiating gives $\partial_w=1-\frac{1}{1+w/a}\ge0$
+and $\partial_a=-\log(1+w/a)+\frac{w/a}{1+w/a}\le0$.
+\ref{it:Phi-eta} The derivative $\pos{\log(v/a')}$ is nonincreasing
+in~$a'$. Hence the increase from $a$ to $a/(1-\eta)$ is at most
+$\frac{\eta}{1-\eta}\,a\pos{\log(v/a)}\le2\eta\max_{a'>0}a'\log(v/a')=2\eta
+v/\mathrm{e}$.
+\end{proof}
+
+\begin{corollary}[Packing branch, general bound]\label{cor:packing-branch}
+Fix any rule that chooses a connecting tree $Q_i$ for every pair $D_i$ of
+\cref{lem:packing}, and run \Greedy\ on $(T_{D_i},r,U_{D_i},x)$ for every
+$i$. Either some run returns a violated inequality~\eqref{eq:thin}, or every
+run returns a set $H_i$ with $F\cup Q_i\cup H_i$ $2$-edge-connected and
+\begin{equation}\label{eq:jensen}
+  \min_i\, c(Q_i\cup H_i)\ \le\ \rbar+\Phi_{(z-\jbar)/(1-\eta)}\big(2z-\rbar\big),
+\end{equation}
+where $\rbar=\EE[r_D]$ and $\jbar=\EE[j_D]$ for $D$ drawn according
+to~$\lambda$.
+\end{corollary}
+
+\begin{proof}
+By \cref{lem:initial-cover,lem:greedy}, the $i$-th solution costs at most
+$r_{D_i}+\Phi_{a_{D_i}}(c(D_i)-r_{D_i})$. The minimum is at most the
+expectation. By joint concavity (Jensen's inequality) and monotonicity in
+$v$ (\cref{lem:Phi}\ref{it:Phi-conc}), together with $\EE[c(D)]\le2z$, the
+expectation is at most the right-hand side of~\eqref{eq:jensen}.
+\end{proof}
+
+% ===========================================================================
+\section{Paying for the connecting tree}\label{sec:savings}
+% ===========================================================================
+
+We now give two rules for choosing connecting trees, which lead to savings
+proportional to $d$ and to $\Delta z$, respectively. Recall
+$\Lo$, $I$, $d$ and $\Delta$ from \cref{def:params}.
+
+\begin{lemma}[Unit discount]\label{lem:unit-discount}
+For each pair $D$, let $Q_D$ be a connecting tree for $D$ of minimum weight
+with respect to the weights $c_e-1\ge0$. Then $\rbar\le z-d-1\le z-d$.
+\end{lemma}
+
+\begin{proof}
+Let $D=(A_1,A_2)$. For $i\in\{1,2\}$, the exterior arcs of $A_i$ project to
+a connected spanning subgraph of $G/F$, which contains a connecting tree.
+The discounted weights are nonnegative, so
+\[
+  \sum_{e\in Q_D}(c_e-1)\ \le\ \frac12\sum_{\substack{a\in D\\ e(a)\in\Lo}}(c_{e(a)}-1).
+\]
+Every connecting tree has exactly $k-1$ links, so
+$r_D\le k-1+\frac12\sum_{a\in D,\,e(a)\in\Lo}(c_{e(a)}-1)$. Each orientation
+of $e$ lies in $D$ with probability at most~$x_e$. Taking expectations and
+using $x(L\setminus\Lo)\le I$ (\cref{lem:degree}), we get
+\begin{equation}\label{eq:unit}
+  \rbar\ \le\ \sum_{e\in\Lo}(c_e-1)x_e+k-1
+  \ =\ z-\big[I+x(\Lo)-k+1\big]\ \le\ z-d-1 .
+\end{equation}
+For $k=1$ the connecting tree is empty, and $0\le z-d-1$ holds because
+$d=x(L)-1\le z-1$.
+\end{proof}
+
+\begin{lemma}[Fractional discount]\label{lem:frac-discount}
+For each pair $D$, let $Q_D$ be a connecting tree for $D$ of minimum weight
+with respect to the weights $c_e(1-x_e)\ge0$. Then
+\begin{equation}\label{eq:frac}
+  \rbar-\jbar\ \le\ \sum_{e\in\Lo}c_ex_e(1-x_e)\ =\ (1-\Delta)\,z .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The discounted weight of $Q_D$ is exactly $r_D-j_D$. The averaging argument
+of \cref{lem:unit-discount} gives
+$\EE[r_D-j_D]\le\sum_{e\in\Lo}c_e(1-x_e)x_e$. This sum equals
+$(z-I)-\sum_{e\in\Lo}c_ex_e^2=(1-\Delta)z$.
+\end{proof}
+
+\begin{lemma}[Savings]\label{lem:savings}
+Let $g(s)=s-\log(1+s)$. Suppose that either
+\begin{enumerate}[label=(\alph*),itemsep=1pt]
+\item\label{it:sav-a} $s=d/z$ and connecting trees are chosen as in
+  \cref{lem:unit-discount}, or
+\item\label{it:sav-b} $s=\Delta$ and connecting trees are chosen as in
+  \cref{lem:frac-discount}.
+\end{enumerate}
+If no violated inequality~\eqref{eq:thin} is returned, the packing branch
+outputs a feasible purchase of price at most
+\begin{equation}\label{eq:saving}
+  \big(2-g(s)+2\eta\big)\,z .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Let $v=2z-\rbar\in[0,2z]$. In case~\ref{it:sav-a} put $a=z$. Since
+$\jbar\ge0$ and $\Phi$ is nondecreasing in~$a$, \eqref{eq:jensen} also
+holds with $(z-\jbar)$ replaced by~$a$, and \eqref{eq:unit} gives
+$v-a=z-\rbar\ge d=sz$. In case~\ref{it:sav-b} put $a=z-\jbar\in[0,z]$.
+Then \eqref{eq:frac} gives $v-a=z-\rbar+\jbar\ge\Delta z=sz$. In both cases
+$0\le a\le z$, $v\le2z$, $v-a\ge sz$, and $s\in[0,1]$ by
+\cref{lem:degree}\ref{it:deg-c}.
+
+By \cref{lem:Phi}\ref{it:Phi-eta} and $v\le2z$, replacing $a/(1-\eta)$
+by~$a$ costs at most $2\eta v/\mathrm{e}\le2\eta z$. Hence the price is at
+most $\rbar+\Phi_a(v)+2\eta z=2z-(v-\Phi_a(v))+2\eta z$. If $a>0$, then
+\cref{lem:Phi}\ref{it:Phi-save} with $w=v-a\ge sz$ and $a\le z$ gives
+\[
+  v-\Phi_a(v)\ \ge\ sz-a\log\!\big(1+sz/a\big)\ \ge\ sz-z\log(1+s)\ =\ z\,g(s).
+\]
+If $a=0$, then $v-\Phi_0(v)=v\ge sz\ge z\,g(s)$.
+\end{proof}
+
+\begin{corollary}[Margin of the packing branch]\label{cor:packing-margin}
+If $d/z\ge\gamma$ or $\Delta\ge\gamma$, the packing branch, with the rule of
+\cref{lem:unit-discount} in the first case and of \cref{lem:frac-discount}
+otherwise, returns either a violated inequality~\eqref{eq:thin} or a
+feasible purchase of price at most $(2-4\sigma)z$.
+\end{corollary}
+
+\begin{proof}
+Since $g(s)=\int_0^s\frac{t}{1+t}\,dt\ge\frac{s^2}{2(1+s)}$ and $g$ is
+increasing, $s\ge\gamma$ implies
+$g(s)-2\eta\ge\frac{\gamma^2}{2(1+\gamma)}-2\eta
+=\frac{10^{-16}}{2(1+\gamma)K^6}-\frac{2\cdot10^{-19}}{K^6}
+>\frac{4\cdot10^{-17}}{K^6}=4\sigma$.
+\end{proof}
+
+\paragraph{Reducing the remaining case to path forests.}
+If neither condition of \cref{cor:packing-margin} holds, we make the free
+forest a disjoint union of paths.
+
+\begin{lemma}[Reduction to path forests]\label{lem:path-reduction}
+Suppose $d/z<\gamma$ and $\Delta<\gamma$. Then one can compute in polynomial
+time a set $R\subseteq F$ of $|R|=r\le2d$ free edges with the following
+properties. Raise the weight of every edge of $R$ from $0$ to~$1$. In the
+resulting instance $(G,c')$, whose free forest is $F'=F\setminus R$, and with
+the vector $x'$ that extends $x$ by $x'_e=1$ for $e\in R$:
+\begin{enumerate}[label=(\roman*),itemsep=1pt]
+\item\label{it:pr-path} every vertex has $\deg_{F'}(v)\le2$, so $F'$ is a
+  disjoint union of paths;
+\item\label{it:pr-feas} $x'$ satisfies~\eqref{eq:cut}, all link weights lie
+  in $[1,K]$, and~\cref{lem:normalize}\,(ii)--(iii) still hold;
+\item\label{it:pr-params} $k'=k+r$, $z'=z+r\le(1+2\gamma)z$, $d'=d$, and
+  $\Delta'\le3\gamma$, so in particular $d'/z'\le\gamma$ and
+  $I'/z'\le\Delta'\le3\gamma$;
+\item\label{it:pr-lift} for every feasible purchase $H'$ of the new
+  instance, $H'\cap L$ is a feasible purchase of the original instance with
+  $c(H'\cap L)\le c'(H')$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+While some vertex has free degree at least~$3$, move one incident free edge
+to~$R$. This decreases $\pos{\deg_F(v)-2}$ by one and does not increase the
+term of the other endpoint, so $b_F$ drops by at least one. By
+\cref{lem:degree}, $r\le b_F\le2d$. Each step splits a free component, so
+$k'=k+r$. We also have $x'(L')=x(L)+r$, hence $d'=d$, and $z'=z+r\le z+2d$.
+Every cut keeps its capacity, and the pair-multiplicity bound is unaffected
+because the moved edge was already counted. For $\Delta'$, each new link
+contributes $c'_e(x'_e)^2=1$. An old internal link that becomes exterior
+contributes $c_ex_e^2\le c_ex_e$, which was already counted in~$I$. Hence
+$\Delta'z'\le\Delta z+r$ and $\Delta'\le\Delta+2d/z<3\gamma$. For
+\ref{it:pr-lift}, $F\cup(H'\cap L)\supseteq F'\cup H'$, and removing the
+edges of $R$ from the purchase lowers its price by $|H'\cap R|$.
+\end{proof}
+
+% ===========================================================================
+\section{The path branch I: joining free paths by a layered matching}\label{sec:matching}
+% ===========================================================================
+
+Throughout \cref{sec:matching,sec:sparse,sec:finish} we work with a
+\emph{path instance}: a normalized instance whose free forest $F$ is a
+disjoint union of paths, together with $x$ satisfying~\eqref{eq:cut}, all
+link weights in $[1,K]$, and
+\begin{equation}\label{eq:path-instance}
+  d\le\gamma z,\qquad I\le\Delta z,\qquad \Delta\le3\gamma .
+\end{equation}
+By \cref{lem:path-reduction}, this is the situation in the remaining case.
+
+\subsection{Terminals and terminal links}
+
+The two ends of a nontrivial free path are its \emph{terminals}, each with
+demand $\dem(t)=1$. An isolated vertex is a single terminal with demand
+$\dem(t)=2$. All other vertices are \emph{nonterminals}. The demands sum
+to~$2k$. Let $G_0\subseteq\Lo$ be the set of exterior links whose two
+endpoints are terminals.
+
+\begin{lemma}[Terminal links]\label{lem:terminal-links}
+In a path instance the following hold.
+\begin{enumerate}[label=(\alph*),itemsep=1pt]
+\item\label{it:tl-slack}
+  $\sum_{v\text{ nonterminal}}x(\delta_L(v))+\sum_{t\text{ terminal}}\big(x(\delta_L(t))-\dem(t)\big)=2d$,
+  and every summand is nonnegative.
+\item\label{it:tl-mass} $x(G_0)\ge k-d-I$.
+\item\label{it:tl-mult} Any two free components are joined by at most eight
+  links of~$G_0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\ref{it:tl-slack} The total link degree is $2x(L)=2(k+d)$, and the demands
+sum to~$2k$. For a terminal, $\deg_F(t)=2-\dem(t)$, so the singleton cut
+constraint gives $x(\delta_L(t))\ge\dem(t)$.
+\ref{it:tl-mass} Starting from $x(L)=k+d$, discard the internal links, of
+total value at most $I$ by \cref{lem:degree}, and the links incident to
+nonterminals, of total value at most $2d$ by~\ref{it:tl-slack}.
+\ref{it:tl-mult} There are at most four pairs of terminals, each joined by
+at most two links.
+\end{proof}
+
+Summing~\ref{it:tl-slack} over the terminals also shows that the
+\emph{excess} $\sum_t\pos{\deg_{G_0}(t)-\dem(t)}$ is at most~$2d$, where
+$\deg_{G_0}(t)=x(\delta_{G_0}(t))$.
+
+\subsection{Random layers and orientations}
+
+Let $\ell$ be the least power of two with $\ell\ge100K$, so $\ell<200K$.
+Each free component $v$ receives a \emph{state} $S_v=(\lambda_v,o_v)$
+consisting of a layer $\lambda_v\in\Z/\ell\Z$ and an orientation~$o_v$. For
+a nontrivial path, the orientation declares one terminal the \emph{entry}
+and the other the \emph{exit}. For an endpoint of a link of $G_0$ at
+component~$v$, let $q_v^+\in\{0,1\}$ indicate that it is at the exit, and
+$q_v^-\in\{0,1\}$ that it is at the entry. For an isolated vertex, set
+$q_v^+=q_v^-=\frac12$. We call the state distribution \emph{admissible} if
+every $S_v$ is uniform and the states of any three distinct components are
+independent.
+
+Let $B$ be the bipartite graph with a left vertex $\vout$ and a right
+vertex $\vin$ for every free component~$v$. A link $e\in G_0$ between
+components $v$ and $w$ gives two candidate arcs, $v\to w$ and $w\to v$. The
+arc $v\to w$ receives the weight
+\begin{equation}\label{eq:y}
+  y_{e,vw}\ =\ 2\ell\,x_e\,q_v^+q_w^-\,\mathbf 1\{\lambda_w=\lambda_v+1\},
+\end{equation}
+where $q_v^+$ refers to the endpoint of $e$ at~$v$ and $q_w^-$ to its
+endpoint at~$w$. This weight sits on the edge $\vout w^{\mathrm{in}}$
+of~$B$.
+
+\begin{lemma}[Unbiasedness]\label{lem:unbiased}
+Under an admissible distribution, $\EE[y_{e,vw}]=x_e/2$ for every $e\in G_0$
+and each direction. At most one of $y_{e,vw}$ and $y_{e,wv}$ is positive.
+Consequently, $\EE\big[\sum_{e,\text{dir}}y\big]=x(G_0)$ and
+$\EE\big[\sum_{e,\text{dir}}c_ey\big]\le\sum_{e\in G_0}c_ex_e\le z$.
+\end{lemma}
+
+\begin{proof}
+The components $v\neq w$ have independent states, so
+$\EE[y_{e,vw}]=2\ell x_e\cdot\frac12\cdot\frac12\cdot\frac1\ell$. Both
+weights can be positive only if $\lambda_w=\lambda_v+1$ and
+$\lambda_v=\lambda_w+1$, which is impossible for $\ell\ge3$.
+\end{proof}
+
+\subsection{Capping the loads}
+
+The \emph{load} of a vertex of $B$ is the total weight of its incident
+edges. We write $Y$ for the load of a fixed vertex, such as~$\vout$.
+
+\begin{lemma}[Overload]\label{lem:overload}
+Under an admissible distribution,
+\begin{equation}\label{eq:overload}
+  \EE\Big[\sum_{\text{vertices of }B}\pos{Y-1}\Big]\ \le\ 2d+12\sqrt{k\ell\Delta z}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Consider $\vout$; the case of $\vin$ is symmetric. Condition on~$S_v$. For
+$w\neq v$, let $B_{vw}\subseteq G_0$ be the set of links between $v$ and
+$w$. The load is $Y=\sum_{w\neq v}Y_w$, where $Y_w$ collects the terms of
+\eqref{eq:y} with $e\in B_{vw}$ and depends only on~$S_w$. Under an
+admissible distribution, the states $(S_w)_{w\neq v}$ are pairwise
+independent and uniform conditional on~$S_v$. Moreover,
+$\EE[Y_w\mid S_v]=\sum_{e\in B_{vw}}x_eq_v^+$. Hence the conditional mean
+$\mu=\EE[Y\mid S_v]$ equals the $G_0$-degree of the exit terminal of~$v$,
+or half the $G_0$-degree of $v$ if $v$ is isolated. Applying the same to
+$\vin$ and summing over all components, the excess bound after
+\cref{lem:terminal-links} gives
+\[
+  \sum_{\text{vertices of }B}\pos{\mu-1}\ \le\ 2d
+\]
+for every realization of the states.
+
+For the fluctuations, note $0\le Y_w\le2\ell x(B_{vw})$ and
+$\EE[Y_w\mid S_v]\le x(B_{vw})$. By \cref{lem:terminal-links}\ref{it:tl-mult}
+and Cauchy--Schwarz,
+\[
+  \Var(Y_w\mid S_v)\ \le\ 2\ell x(B_{vw})^2\ \le\ 16\ell\sum_{e\in B_{vw}}x_e^2 .
+\]
+By pairwise independence, $\Var(Y\mid S_v)\le16\ell\sum_{e\in\delta_{G_0}(v)}x_e^2$.
+Each link of $G_0$ appears in the bounds of at most four vertices of~$B$,
+namely $\vout,\vin,w^{\mathrm{out}},w^{\mathrm{in}}$. Since $c_e\ge1$ and
+$G_0\subseteq\Lo$, the conditional variances over all $2k$ vertices of $B$
+sum to at most
+$64\ell\sum_{e\in G_0}x_e^2\le64\ell\sum_{e\in\Lo}c_ex_e^2\le64\ell\Delta z$.
+
+Finally, $\pos{Y-1}\le\pos{\mu-1}+|Y-\mu|$ and
+$\EE[|Y-\mu|\mid S_v]\le\sqrt{\Var(Y\mid S_v)}$. Summing over the $2k$
+vertices and applying Cauchy--Schwarz gives a fluctuation term of at most
+$\sqrt{2k\cdot64\ell\Delta z}=8\sqrt2\sqrt{k\ell\Delta z}\le12\sqrt{k\ell\Delta z}$.
+\end{proof}
+
+\subsection{From a matching to a path forest}
+
+\begin{lemma}[Layered path forest]\label{lem:path-forest}
+Given the states, one can compute in polynomial time a list of matchings
+$M$ of $B$ with probabilities. The resulting random matching (over the
+states and the list), after deleting one link from every cycle it closes,
+yields a set $M'\subseteq G_0$ with the following properties.
+\begin{itemize}[itemsep=1pt]
+\item $F\cup M'$ is a spanning forest of paths with $p$ components.
+\item $\EE[c(M')]\le z$.
+\item Under an admissible distribution,
+\begin{equation}\label{eq:p}
+  \EE[p]\ \le\ k/\ell+3d+I+12\sqrt{k\ell\Delta z}.
+\end{equation}
+\end{itemize}
+\end{lemma}
+
+\begin{proof}
+\emph{Trimming.} Visit the vertices of $B$ one by one and decrease the
+weights of incident edges until the load is at most one. Decreasing weights
+never creates a new overload, so the total weight lost is at most the
+initial total overload $\sum\pos{Y-1}$. The result $y'$ is a fractional
+matching of~$B$. Since the bipartite matching polytope is integral, $y'$ is
+a convex combination of polynomially many matchings with marginals~$y'$,
+and such a combination can be computed in polynomial time~\cite{GLS88}.
+Draw $M$ from this decomposition. By \cref{lem:unbiased,lem:overload,lem:terminal-links},
+\[
+  \EE|M|\ \ge\ x(G_0)-2d-12\sqrt{k\ell\Delta z}\ \ge\ k-3d-I-12\sqrt{k\ell\Delta z},
+\]
+and $\EE[c(M)]\le\EE\big[\sum c_ey\big]\le z$.
+
+\emph{Structure.} Every component has at most one outgoing and at most one
+incoming arc in~$M$. An outgoing arc attaches at the exit, because
+$q_v^+=1$ is needed for positive weight, and an incoming arc attaches at
+the entry. At a nontrivial free path these are opposite terminals, and at an
+isolated vertex they meet at its single vertex. Hence $F\cup M$ is a
+disjoint union of physical paths and cycles. Along every arc the layer
+increases by exactly one, so every cycle passes through at least $\ell$ free
+components. There are therefore at most $k/\ell$ cycles. Deleting one link
+from each yields $M'$ with $|M'|\ge|M|-k/\ell$ and $F\cup M'$ a forest of
+paths. Each link of $M'$ merges two components, so $p=k-|M'|$, and taking
+expectations gives~\eqref{eq:p}.
+\end{proof}
+
+% ===========================================================================
+\section{The path branch II: a sparse set of links between paths}\label{sec:sparse}
+% ===========================================================================
+
+The following lemma is deterministic and holds for every outcome of the
+matching. It allows any number of attachment positions along the paths.
+
+\begin{lemma}[Sparse links between paths]\label{lem:sparse}
+Let $P$ be a spanning forest of $p$ paths in~$G$, and let $X$ be a set of
+links whose endpoints lie in different components of~$P$. One can compute in
+polynomial time a set $X'\subseteq X$ with $|X'|\le4p$ such that every link
+of $X\setminus X'$ has both endpoints in the same $2$-edge-connected
+component of $P\cup X'$.
+\end{lemma}
+
+In particular, after buying $X'$ and contracting $2$-edge-connected
+components, all links of $X$ become loops.
+
+\paragraph{Construction.}
+Let $\Gamma$ be the simple \emph{quotient graph} whose vertices are the
+paths of~$P$, with two paths adjacent if $X$ contains a link between them.
+The \emph{bank} of an adjacency is the set of links of $X$ realizing it.
+Each path is linearly ordered, and the \emph{position} of a link at a path
+is its endpoint there. Decompose $\Gamma$ into its blocks, that is, its
+maximal $2$-vertex-connected subgraphs, counting a bridge of $\Gamma$ as a
+two-vertex block. This can be done in linear time~\cite{HT73}. We treat
+every block $\beta$ separately.
+
+\begin{enumerate}[label=(B\arabic*),leftmargin=*,itemsep=2pt]
+\item\label{it:Btwo} If $\beta=\{v,w\}$ has two vertices, retain links
+  attaining the leftmost and the rightmost positions on each of $v$ and~$w$.
+  If the bank contains at least two links, retain at least two distinct
+  ones. Four links suffice: an extra link is needed only when all extremes
+  are attained by a single link.
+\item\label{it:Bbig} If $\beta$ has $s\ge3$ vertices, then at each vertex of
+  $\beta$ retain the links at the two extreme positions among the links of
+  the banks of~$\beta$ incident to it, or one link if the two positions
+  coincide. Designate one adjacency realized by a retained link. Build a
+  $2$-vertex-connected spanning subgraph $R_\beta$ of $\beta$ that contains
+  it. Start with a cycle through the designated adjacency, which exists
+  because $\beta$ is $2$-connected. While $R_\beta$ is not spanning, some
+  component of $\beta-V(R_\beta)$ has at least two distinct neighbors
+  in~$R_\beta$, since otherwise $\beta$ would have a cut vertex. Add a path
+  through this component between two such neighbors, that is, an open
+  ear~\cite{Whi32}. Each ear with $i\ge1$ new vertices adds $i+1$ edges.
+  Starting with a cycle of length $a\ge3$, $R_\beta$ has at most
+  $s+(s-a)\le2s-3$ adjacencies. Realize each adjacency of $R_\beta$ by one
+  link, reusing the retained link for the designated one.
+\end{enumerate}
+Block $\beta$ contributes at most $4=4(|\beta|-1)$ links in case~\ref{it:Btwo}
+and at most $2s+(2s-4)=4(s-1)$ links in case~\ref{it:Bbig}. If $\Gamma$ has
+$c_\Gamma$ connected components, the block-cut forest gives
+$\sum_\beta(|\beta|-1)=p-c_\Gamma$. Hence $|X'|\le4(p-c_\Gamma)\le4p$.
+
+\paragraph{Preservation.}
+Let $\Gamma'$ be the quotient graph of the retained links~$X'$. Every block
+keeps a connected spanning subgraph in~$\Gamma'$, so $\Gamma$ and $\Gamma'$
+have the same connected components.
+
+\begin{claim}\label{cl:groups}
+Let $v$ be a vertex of $\Gamma$ and $Z$ a connected component of
+$\Gamma-v$ inside the component of~$v$. Then the neighbors of $v$ in $Z$
+are exactly its neighbors in one block $\beta\ni v$. Moreover, $Z$ is
+connected in $\Gamma'-v$, and $X'$ contains the links of $X$ between $v$
+and $Z$ at the leftmost and the rightmost position on~$v$.
+\end{claim}
+
+\begin{proof}
+In the block-cut forest, the components of $\Gamma-v$ correspond to the
+blocks containing~$v$. Every edge incident to $v$ lies in such a block, and
+the component of a block~$\beta$ contains $\beta-v$, which is connected. In
+$\Gamma'$, every block not containing $v$ keeps a connected spanning
+subgraph. The block $\beta$ keeps $R_\beta-v$, which is connected because
+$R_\beta$ is $2$-connected, or the single vertex of $\beta-v$ in
+case~\ref{it:Btwo}. Hence $Z$ is connected in $\Gamma'-v$. The links between
+$v$ and $Z$ are exactly the links in the banks of $\beta$ at~$v$, whose
+extremes were retained.
+\end{proof}
+
+\begin{claim}\label{cl:path-edges}
+An edge $f$ of a path of $P$ is a bridge of $P\cup X'$ if and only if it is
+a bridge of $P\cup X$.
+\end{claim}
+
+\begin{proof}
+Let $f$ lie on path~$v$, and let $v_L$ and $v_R$ be the two sides of $v-f$.
+In $P\cup X-f$, the sides are reconnected if and only if some component $Z$
+of $\Gamma-v$ has links to both sides. If such a $Z$ exists, walk from
+$v_L$ into~$Z$, through $Z$ along its intact paths, and back to~$v_R$.
+Conversely, if every $Z$ has links to only one side, put each $Z$ with that
+side. This gives a cut whose only crossing edge is~$f$, because $X$ has no
+links between different components of $\Gamma-v$ and no link joins $v$ to
+itself. By \cref{cl:groups}, the same criterion applies in $P\cup X'$ with
+the same sets~$Z$. If $Z$ has links in $X$ to both sides, then its leftmost
+link lies on one side and its rightmost on the other, and both are
+in~$X'$.
+\end{proof}
+
+\begin{claim}\label{cl:link-bridges}
+A link $e\in X'$ is a bridge of $P\cup X'$ if and only if it is a bridge of
+$P\cup X$. Every link of $X$ that is a bridge of $P\cup X$ lies in~$X'$.
+\end{claim}
+
+\begin{proof}
+The paths stay intact when a link is removed. Hence a link $e\in X$ between
+$v$ and $w$ is a bridge of $P\cup X$ if and only if $\{v,w\}$ is a bridge
+of~$\Gamma$ and its bank is~$\{e\}$. In that case $\{v,w\}$ is a two-vertex
+block and $e$ attains all extremes, so $e\in X'$, and $e$ is still the only
+retained link of the still bridging adjacency. If $\{v,w\}$ is a two-vertex
+block with at least two links in its bank, then at least two are retained,
+and $e$ is a bridge in neither graph. If $\{v,w\}$ lies in a block $\beta$
+with at least three vertices, then $e$ is not a bridge of $P\cup X$. In
+$P\cup X'$, the $2$-connected spanning subgraph $R_\beta$ connects $v$ and
+$w$ without using~$e$. This holds whether or not $e$ realizes an adjacency
+of~$R_\beta$, since a $2$-connected graph on at least three vertices has no
+bridge.
+\end{proof}
+
+\begin{proof}[Proof of \cref{lem:sparse}]
+By \cref{cl:path-edges,cl:link-bridges}, the graphs $P\cup X'$ and
+$P\cup X$ have the same bridges, and they have the same connected
+components. In any graph, the number of $2$-edge-connected components
+equals the number of connected components plus the number of bridges, so
+the two graphs have equally many $2$-edge-connected components. Since
+$P\cup X'\subseteq P\cup X$, the partition of $P\cup X'$ refines that of
+$P\cup X$, and therefore the two partitions coincide. A link of $X\setminus
+X'$ is not a bridge of $P\cup X$ by \cref{cl:link-bridges}, so its
+endpoints lie in a common $2$-edge-connected component of $P\cup X$, and
+hence of $P\cup X'$.
+\end{proof}
+
+% ===========================================================================
+\section{The path branch III: completion and cost}\label{sec:finish}
+% ===========================================================================
+
+Fix an outcome of \cref{lem:path-forest}, and let $P=F\cup M'$ be the
+resulting forest of $p$ paths. Throughout this section, \emph{terminals}
+are the terminals of the free paths of~$F$, as defined in
+\cref{sec:matching}, before the matching was bought. The ends of every
+nontrivial path of $P$ are such terminals, and there are at most $2k$
+terminals in total.
+
+\paragraph{Step 1: links between paths.}
+Let $X$ be the set of links joining different paths of~$P$, and buy the set
+$X'$ of \cref{lem:sparse}. This costs at most $4Kp$.
+
+\paragraph{Step 2: chains.}
+Let $t$ be the least power of two with $t\ge100K$. Cut every nontrivial
+path of $P$ into consecutive edge-disjoint \emph{chains}, each spanning at
+most $t$ \emph{gaps} between consecutive terminals. The endpoints of a chain
+are terminals, while a single gap may contain many nonterminals. The number
+of chains is at most $p+2k/t$. Call a link \emph{same-path} if both of its
+endpoints lie on the same path of $P$ and it is not in~$P$. Call it
+\emph{local} if both endpoints lie on the same chain. For a same-path link
+that is not local, the intersection of its path with any chain is empty, a
+prefix, a suffix, or the whole chain. On each chain, buy links attaining
+the longest such prefix and the longest such suffix, if present. A
+whole-chain intersection may serve as both. This costs at most
+$2K(p+2k/t)$.
+
+\begin{lemma}[Chains]\label{lem:chains}
+Let $A^\star$ be the union of $P$, $X'$ and the links bought in Step~2.
+Every link that is not local has both endpoints in the same
+$2$-edge-connected component of~$A^\star$.
+\end{lemma}
+
+\begin{proof}
+For links of $X$, this follows from \cref{lem:sparse}, because adding edges
+preserves $2$-edge-connectivity. Let $e$ be a same-path link that is not
+local, and let $f$ be an edge of its path, lying in chain~$C$. The link
+bought for the longest prefix (or suffix) of $C$ covers the prefix (or
+suffix) of $C$ that $e$ covers, so it covers~$f$. Together with its path
+in~$P$, it forms a cycle in $A^\star$ through~$f$. Hence no edge on the
+path of $e$ is a bridge of $A^\star$, and the endpoints of $e$ lie in the
+same $2$-edge-connected component.
+\end{proof}
+
+\paragraph{Step 3: the residual instance.}
+Contract the $2$-edge-connected components of~$A^\star$. The bridges of
+$A^\star$ form a forest $\hat F$, which we keep for free. By
+\cref{lem:chains}, every remaining link that is not a loop is a local link
+not in~$A^\star$. Let $\hat x$ be the restriction of $x$ to these residual
+links, and let $\hat z$ be their fractional price.
+
+\begin{lemma}[Residual price]\label{lem:residual}
+$\hat z\le2Kd+\sqrt{2Kk(t+1)\Delta z}$.
+\end{lemma}
+
+\begin{proof}
+Residual links with a nonterminal endpoint have total value at most $2d$ by
+\cref{lem:terminal-links}\ref{it:tl-slack}, and hence price at most $2Kd$.
+Every other residual link joins two terminals of the same chain. A chain
+with $s\le t$ gaps has $s+1$ terminals, which are joined by at most
+$s(s+1)$ links because of the pair-multiplicity bound. The total number of
+gaps is at most~$2k$, so the set $A$ of these candidate links has
+$|A|\le2k(t+1)$. For each $e\in A$, the term $c_ex_e^2$ is counted in the
+numerator of $\Delta$: directly if $e$ is exterior, and via
+$c_ex_e^2\le c_ex_e$ in $I$ if $e$ is internal. By Cauchy--Schwarz,
+\[
+  \sum_{e\in A}c_ex_e\ \le\ \sqrt{\Big(\sum_{e\in A}c_e\Big)\Big(\sum_{e\in A}c_ex_e^2\Big)}
+  \ \le\ \sqrt{2Kk(t+1)\,\Delta z}. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Factor-two completion]\label{lem:residual-completion}
+One can compute in polynomial time a set $\hat H$ of residual links with
+$c(\hat H)\le2\hat z$ such that $A^\star\cup\hat H$ is $2$-edge-connected.
+\end{lemma}
+
+\begin{proof}
+Raise $x$ to $1$ on the links of $A^\star$. This preserves~\eqref{eq:cut}.
+Every cut of the contracted graph lifts to a cut of $G$ crossed by exactly
+the same bridges of $A^\star$ and residual links, since loops and edges
+inside contracted components do not cross it. Hence $\hat x$
+satisfies~\eqref{eq:cut} for the residual instance $(\hat G,\hat F)$. If a
+single vertex remains, take $\hat H=\varnothing$. Otherwise, apply
+\cref{lem:packing} to the residual instance and take the cheapest pair $D$,
+which has $c(D)\le2\hat z$. Let $\hat H$ be the set of distinct residual
+links underlying~$D$. Every nonempty set of vertices not containing the
+root is entered by two arcs of~$D$, and these cannot be the two
+orientations of one edge. So every cut is crossed by two distinct edges of
+$\hat F\cup\hat H$. Expanding the contracted components, which are
+$2$-edge-connected, gives the claim.
+\end{proof}
+
+\begin{lemma}[Cost of the path branch]\label{lem:path-branch}
+Under an admissible distribution, the path branch outputs a feasible
+purchase for the path instance of expected price at most $\rho\cdot z$,
+where
+\begin{equation}\label{eq:ratio}
+  \rho\ =\ 1+\frac{6K}{\ell}+\frac{4K}{t}+\frac{22Kd}{z}+\frac{6KI}{z}
+        +72K\sqrt{\ell\Delta}+2\sqrt{2K(t+1)\Delta}\ <\ 1.30 .
+\end{equation}
+Consequently, for the instance before \cref{lem:path-reduction}, the price
+is less than $1.301\,z$.
+\end{lemma}
+
+\begin{proof}
+The purchase $M'\cup X'\cup(\text{Step 2})\cup\hat H$ is feasible by
+\cref{lem:residual-completion}. Its price is at most
+\[
+  c(M')+4Kp+2K\big(p+2k/t\big)+2\Big(2Kd+\sqrt{2Kk(t+1)\Delta z}\Big).
+\]
+Take expectations using $\EE[c(M')]\le z$ and~\eqref{eq:p}, and use $k\le z$
+from \cref{lem:degree}. Then $6K\EE[p]\le6Kk/\ell+18Kd+6KI+72K\sqrt{k\ell\Delta z}$,
+and dividing by $z$ gives~\eqref{eq:ratio}.
+
+For the numerical bound, \eqref{eq:path-instance} gives $d/z\le\gamma$,
+$I/z\le\Delta\le3\gamma=3\cdot10^{-8}K^{-3}$, and $\ell,t\in[100K,200K)$.
+\begin{itemize}[itemsep=1pt]
+\item $6K/\ell+4K/t\le0.06+0.04=0.10$.
+\item $(22Kd+6KI)/z\le22K\gamma+18K\gamma=40K\gamma\le4\cdot10^{-7}$.
+\item $72K\sqrt{\ell\Delta}\le72K\sqrt{200K\cdot3\cdot10^{-8}K^{-3}}=72\sqrt6\cdot10^{-3}<0.177$.
+\item $2\sqrt{2K(t+1)\Delta}\le2\sqrt{2K\cdot200K\cdot3\cdot10^{-8}K^{-3}}\le2\sqrt{1.2\cdot10^{-5}}<0.007$.
+\end{itemize}
+Hence $\rho<1.30$. By \cref{lem:path-reduction}, $z'\le(1+2\gamma)z$, and
+restoring the converted edges to the free forest can only lower the price.
+Therefore the price is less than $1.30(1+2\gamma)z<1.301\,z$.
+\end{proof}
+
+% ===========================================================================
+\section{The algorithm: derandomization and budget search}\label{sec:algorithm}
+% ===========================================================================
+
+\subsection{Derandomizing the layered matching}
+
+\begin{lemma}[Three-wise independent states]\label{lem:derand}
+Let $q$ be the least power of two with $q\ge\max\{k,2\ell\}$. One can
+compute in polynomial time a list of $q^3$ state assignments such that a
+uniformly random member of the list is admissible.
+\end{lemma}
+
+\begin{proof}
+Construct the field $\mathbb F_q$ by enumerating monic polynomials of
+degree $\log_2q=O(\log(k+K))$ over $\mathbb F_2$ until an irreducible one is
+found. Assign distinct field elements $\alpha_v$ to the components. For
+every coefficient vector $(a_0,a_1,a_2)\in\mathbb F_q^3$, evaluate
+$a_0+a_1\alpha_v+a_2\alpha_v^2$ at every~$\alpha_v$. For any three distinct
+arguments, the map from coefficients to values is a bijection by
+Vandermonde interpolation, so the values are independent and uniform. View
+each value as a vector in $\mathbb F_2^{\log_2q}$ and keep its first
+$\log_2(2\ell)$ coordinates: one bit for the orientation and $\log_2\ell$
+bits for the layer. This is again uniform and three-wise independent. See
+also~\cite{AS16}.
+\end{proof}
+
+The analysis of \cref{sec:matching,sec:finish} only uses admissibility. We
+therefore enumerate all $q^3$ assignments. For each, we trim the loads,
+decompose the fractional matching, complete every matching in the list as
+in \cref{sec:finish}, and keep the cheapest result. The minimum is at most
+the analyzed expectation, so \cref{lem:path-branch} holds deterministically.
+
+\subsection{The rounding oracle}
+
+\begin{algorithm}[t]
+\caption{Round-or-separate oracle $\mathcal O(x,B)$ on a normalized instance with $|V|\ge2$}\label{alg:oracle}
+\begin{algorithmic}[1]
+\If{$x$ violates a box constraint, a cut constraint~\eqref{eq:cut}, or $c^\top x\le B$}
+  \State \Return the violated inequality
+\EndIf
+\State compute $z,k,I,d,\Delta$ (\cref{def:params})
+\If{$d/z\ge\gamma$ or $\Delta\ge\gamma$} \Comment{packing branch}
+  \State compute $(D_i,\lambda_i)_{i\le m}$ (\cref{lem:packing})
+  \For{$i=1,\dots,m$}
+    \State $Q_i\gets$ minimum connecting tree for $D_i$ w.r.t.\ $c_e-1$ if $d/z\ge\gamma$, else w.r.t.\ $c_e(1-x_e)$
+    \State $U_i\gets U_{D_i}$ (\cref{lem:initial-cover});\quad run \Greedy$(F\cup Q_i,r,U_i,x)$
+    \If{\Greedy\ returns a violated inequality~\eqref{eq:thin}} \Return it \EndIf
+  \EndFor
+  \State \Return the cheapest $Q_i\cup H_i$
+\Else \Comment{path branch}
+  \State transform to a path instance (\cref{lem:path-reduction})
+  \For{every state assignment of \cref{lem:derand} and every matching $M$ in its decomposition}
+     \State build $P=F\cup M'$; buy $X'$, the chain links of Step~2, and $\hat H$ (\cref{sec:finish})
+  \EndFor
+  \State \Return the cheapest purchase found, restricted to the original links
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\begin{lemma}[Rounding oracle]\label{lem:oracle}
+For every fixed $K$, \cref{alg:oracle} runs in polynomial time. On input
+$(x,B)$ with $B\ge1$ and rational~$x$, it returns one of the following:
+\begin{enumerate}[label=(\alph*),itemsep=1pt]
+\item a box constraint, a cut constraint~\eqref{eq:cut}, the budget
+  constraint $c^\top x\le B$, or a thin-set price
+  inequality~\eqref{eq:thin} that is violated by~$x$; or
+\item a feasible purchase $H$ with $c(H)\le(2-4\sigma)B$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Cut constraints are checked by a minimum cut computation with capacity~$1$
+on free edges and $x_e$ on links. If all checks pass, then $z\le B$. In the
+packing branch, \cref{cor:packing-margin} gives either a violated
+inequality~\eqref{eq:thin} or a purchase of price at most $(2-4\sigma)z$.
+In the path branch, \cref{lem:path-branch} together with the enumeration
+above gives price below $1.301\,z\le(2-4\sigma)z$. Each thin-set
+computation is polynomial for fixed $b=\lceil1/\eta\rceil$
+(\cref{lem:h}). The number of pairs is polynomial (\cref{lem:packing}), and
+the number of state assignments is $q^3=O((k+K)^3)$.
+\end{proof}
+
+\subsection{Proof of the main theorem}
+
+\begin{proof}[Proof of \cref{thm:main}]
+Normalize the instance by \cref{lem:normalize}. If a single vertex remains,
+the zero-weight edges already form an optimal solution. For $B\in\mathbb{R}\cup\{\infty\}$, let
+\[
+  P_B=\big\{x\in[0,1]^L:\ x\text{ satisfies~\eqref{eq:cut} and every
+  inequality~\eqref{eq:thin}},\ c^\top x\le B\big\},
+\]
+and let $z^\star=\min\{c^\top x:x\in P_\infty\}$. Since the bounded Half-CG
+closure is contained in the polytope defined by~\eqref{eq:cut}, we have
+$z^\star\le\zlp$. The polytope $P_B$ has polynomial facet complexity: there
+are finitely many trees, roots and reference families, and every right-hand
+side of~\eqref{eq:thin} has polynomial encoding length by
+\cref{lem:h}\ref{it:h-size}.
+
+Fix a budget~$B$ and run the ellipsoid method for deciding whether $P_B$ is
+empty~\cite[Chapter~6]{GLS88}, answering every query $x$ with
+$\mathcal O(x,B)$. If the oracle returns an inequality, that inequality is
+valid for $P_B$ and violated by~$x$, so it is a correct separating
+hyperplane. If it returns a purchase, we stop. If the method terminates
+without receiving a purchase, it has certified that $P_B=\varnothing$. The
+standard treatment of affine hulls covers the lower-dimensional case.
+Consequently, whenever $P_B\neq\varnothing$, the procedure returns a
+purchase of price at most $(2-4\sigma)B$, because the oracle can never cut
+off all of~$P_B$.
+
+Run this procedure for the budgets $B_i=(1+\sigma)^i$, $i=0,1,2,\dots$,
+until the first success, and stop at the latest at the first budget
+exceeding $c(L)$. Since $F$ is a forest and $|V|\ge2$, some set
+$\varnothing\neq S\subsetneq V$ has $|\delta_F(S)|\le1$: a free component if
+$k\ge2$, or one side of a free edge if $k=1$. Since all link prices are at
+least~$1$, every point of $P_\infty$ has $c^\top x\ge x(\delta_L(S))\ge1=B_0$.
+Moreover, $\chi^L\in P_\infty$ by \cref{lem:validity}, so $z^\star\le
+c(L)$. Let $i^\star$ be minimal with $B_{i^\star}\ge z^\star$. Then
+$P_{B_{i^\star}}\neq\varnothing$ and $B_{i^\star}\le(1+\sigma)z^\star$. The
+search succeeds at a budget $B\le B_{i^\star}$, and its output satisfies
+\[
+  c(H)\ \le\ (2-4\sigma)(1+\sigma)\,z^\star\ \le\ (2-\sigma)\,z^\star\ \le\ (2-\sigma)\,\zlp .
+\]
+The number of budgets is $O(\sigma^{-1}\log c(L))$, which is polynomial in
+the input size for fixed~$K$. Lifting $H$ by \cref{lem:normalize} proves
+\eqref{eq:main}. The inequality $\zlp\le\OPT$ was shown after
+\cref{def:zlp}.
+\end{proof}
+
+\begin{remark}[A weaker relaxation suffices]\label{rem:weaker-lp}
+The proof compares with $z^\star$, the optimum over the boxes, the cut
+constraints and the thin-set price inequalities. In particular, no
+separation oracle for the $\{0,\frac12\}$-Chv\'atal--Gomory cuts is needed,
+and the integrality gap of this weaker relaxation is also at most
+$2-\sigma$ on instances with weight ratio at most~$K$.
+\end{remark}
+
+\begin{remark}[Where bounded weights enter]\label{rem:where-bounded}
+The packing branch (\cref{sec:packing,sec:savings}) and the density bounds
+of the layered matching (\cref{sec:matching}) allow arbitrary nonnegative
+weights. Boundedness pays for the $O(p+k/t)$ links bought after the
+matching, in \cref{lem:sparse} and Step~2. It also controls the list price
+of the local candidate links in \cref{lem:residual}. The proof gives a
+fixed positive margin for every fixed weight ratio, and this margin
+decreases as $K^{-6}$ when $K$ grows.
+\end{remark}
+
+% ===========================================================================
+\section{Positive weights with bounded surpluses}\label{sec:surplus}
+% ===========================================================================
+
+Consider $2$-ECSS with positive weights. Scale so that the minimum weight
+is~$1$, and let $s_e=c_e-1\ge0$ be the \emph{surplus} of~$e$. Let $E_1$ be
+the set of edges of weight~$1$, so that $E_1$ is exactly the set of edges of
+surplus zero. Let $\mathcal I_s$ be the normalization (\cref{lem:normalize})
+of the $2$-ECSS instance $(G,s)$. It contracts the $2$-edge-connected
+components of~$(V,E_1)$ and keeps the bridges of $E_1$ as the free forest. We
+do not rescale the surpluses; all guarantees of \cref{thm:main} are
+invariant under scaling. Suppose that the positive surpluses on the links of
+$\mathcal I_s$ have ratio at most $K_s$ between the largest and the smallest.
+This holds in particular under the assumption of \cref{thm:surplus}, because
+normalization keeps a subset of the weights.
+
+\paragraph{The relaxation.}
+Let $\zlp^s$ be the minimum of $z=c^\top x$ over all pairs $(x,\tilde x)$
+such that the following hold.
+\begin{itemize}[itemsep=1pt]
+\item $x\in\mathbb{R}^E$ lies in the bounded Half-CG closure of the
+  $2$-ECSS cut relaxation, that is, the closure of~\eqref{eq:cut} with
+  $F=\varnothing$.
+\item $\tilde x$ satisfies the boxes, \eqref{eq:cut} and~\eqref{eq:thin}
+  for $\mathcal I_s$ at surplus prices.
+\item $s^\top\tilde x\le Z$, where $Z=s^\top x$.
+\end{itemize}
+
+\begin{lemma}\label{lem:surplus-lp}
+$\zlp^s\le\OPT$.
+\end{lemma}
+
+\begin{proof}
+Let $H$ be an optimal solution. Then $x=\chi^H$ satisfies the first
+condition. The set $H$ is also a feasible solution of the instance $(G,s)$,
+of weight $s(H)=Z$. By the proof of \cref{lem:normalize}, it maps to a
+feasible purchase of $\mathcal I_s$ of surplus at most $s(H)$, whose
+incidence vector $\tilde x$ satisfies $s^\top\tilde x\le Z$ and
+satisfies~\eqref{eq:thin} by \cref{lem:validity}.
+\end{proof}
+
+\paragraph{The algorithm.}
+Let $\alpha=2-\sigma_s$ with $\sigma_s=10^{-17}/K_s^6$. Run the algorithm of
+\cref{thm:main} on the instance $(G,s)$, with $K_s$ in place of~$K$; its
+analysis only uses the weight bound on the normalized instance
+$\mathcal I_s$. Let $B\subseteq E\setminus E_1$ be the set of
+positive-surplus edges of its output. Then $E_1\cup B$ is
+$2$-edge-connected. Its proof (\cref{rem:weaker-lp}) gives
+$s(B)\le\alpha\,s^\top\tilde x\le\alpha Z$ for every feasible pair
+$(x,\tilde x)$. If $E_1$ is already $2$-edge-connected, then
+$B=\varnothing$. Let $n=|V|\ge2$. Compute a spanning tree $T$ of $E_1\cup B$,
+and for every $f\in T$ fix an edge $a_f\in(E_1\cup B)\setminus T$ that
+crosses the fundamental cut of~$f$. We then compute two candidate solutions
+and return the cheaper one.
+
+\begin{lemma}[Tree plus backups]\label{lem:cand1}
+$T\cup\{a_f:f\in T\}$ is a feasible solution of price at most
+$2(n-1)+s(B)$.
+\end{lemma}
+
+\begin{proof}
+Every tree edge $f$ lies on a cycle with~$a_f$. The solution has at most
+$2(n-1)$ edges, each of price $1+s_e$, and only edges of $B$ have positive
+surplus.
+\end{proof}
+
+\begin{lemma}[Tree plus $T$-join]\label{lem:cand2}
+Temporarily set the price of every edge of $B$ to~$1$, let $O$ be the set
+of odd-degree vertices of~$T$, and let $J\subseteq E$ be a minimum-price
+$O$-join. Then
+\[
+  T\ \cup\ (J\setminus T)\ \cup\ \{a_f:f\in J\cap T\}
+\]
+is a feasible solution of price at most $n-1+z/2+s(B)$ for every feasible
+pair $(x,\tilde x)$ with objective value~$z$.
+\end{lemma}
+
+\begin{proof}
+\emph{Cost of the join.} By the Edmonds--Johnson description of the
+dominant of the $O$-join polytope~\cite{EJ73}, see
+also~\cite[Section~8.5]{GLS88}, the minimum $O$-join price is at most the
+price of any $y\ge0$ with $y(\delta(S))\ge1$ for every $O$-odd set~$S$. The
+vector $x/2$ is such a $y$, since $x(\delta(S))\ge2$ for every cut. The
+temporary prices are at most the true ones, so the temporary price of $J$
+is at most $z/2$.
+
+\emph{Feasibility.} For $f\in T$, let $S$ be one side of $T-f$. The parity
+of $|S\cap O|$ equals that of $\sum_{v\in S}\deg_T(v)=2|E(T[S])|+1$, so $S$
+is $O$-odd and $J$ crosses it. Some crossing edge of $J$ is either a
+non-tree edge, which is bought and closes a cycle through~$f$, or equals
+$f$ itself, in which case $a_f$ is bought.
+
+\emph{Price.} At temporary prices, $T$ costs $n-1$. Replacing each $f\in
+J\cap T$ by $a_f$ does not increase the price, since both cost~$1$. So the
+rest costs at most $z/2$. Restoring the true prices adds the surpluses of
+the bought edges of $B$, which total at most $s(B)$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:surplus}]
+Let $(x,\tilde x)$ be an optimal pair, with $z=\zlp^s$ and $Z=s^\top x$.
+The singleton cuts give $2x(E)\ge2n$, and $z=x(E)+Z$, so $n\le z-Z$. Write
+$\tau=Z/z\in[0,1]$. Using $s(B)\le\alpha Z$, \cref{lem:cand1,lem:cand2}
+bound the two candidates by
+\[
+  z\big(2-(2-\alpha)\tau\big)\qquad\text{and}\qquad z\big(\tfrac32+(\alpha-1)\tau\big).
+\]
+The first bound decreases in $\tau$ and the second increases, and they
+meet at $\tau=\frac12$ with value $1+\alpha/2$. Hence the cheaper candidate
+costs at most
+$(1+\alpha/2)\zlp^s=(2-\sigma_s/2)\zlp^s\le(2-10^{-17}/(2K_s^6))\OPT$ by
+\cref{lem:surplus-lp}. All steps run in polynomial time for fixed~$K_s$.
+\end{proof}
+
+% ===========================================================================
+\section{Concluding remarks}\label{sec:conclusion}
+% ===========================================================================
+
+We showed that factor~$2$ for weighted $2$-ECSS can be beaten whenever the
+ratio of positive weights is bounded by a constant. When all weights are
+positive, a bounded ratio of positive surpluses suffices. The guarantee is relative to an LP relaxation consisting of
+the cut constraints and the new thin-set price inequalities. The margin
+$10^{-17}K^{-6}$ is far from what one should expect, and we have not tried
+to optimize it. Two questions arise naturally. Can the dependence on $K$
+be improved, or removed altogether, as was eventually achieved for tree
+augmentation? And what is the integrality gap of the relaxation of
+\cref{def:zlp} for general weights? The only place where boundedness enters
+our analysis is the completion of the path forest after the layered matching
+(\cref{rem:where-bounded}), and this step seems a natural target for
+further work.
+
+\bibliographystyle{alphaurl}
+\bibliography{bounded-weights-paper}
+
+\end{document}

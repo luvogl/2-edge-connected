@@ -1,0 +1,277 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=.87in,right=.87in,top=.83in,bottom=.85in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,array,xcolor,fancyhdr,hyperref}
+\ifdefined\pdfmapfile
+  \pdfmapfile{+cm.map}\pdfmapfile{+cmextra.map}\pdfmapfile{+symbols.map}\pdfmapfile{+latxfont.map}
+\fi
+\definecolor{ink}{HTML}{162F42}
+\definecolor{accent}{HTML}{006C60}
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent,
+ pdftitle={Weighted forest augmentation and 2-edge connectivity with bounded weights}}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small Weighted forest augmentation}
+\fancyhead[R]{\small Bounded positive weights}\fancyfoot[R]{\small\thepage}
+\setlength{\headheight}{14pt}\renewcommand{\headrulewidth}{.25pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{.42em}
+\setlength{\emergencystretch}{1.5em}\raggedbottom
+\renewcommand{\labelitemi}{\(\bullet\)}
+\newcommand{\head}[1]{\section{\texorpdfstring{\color{ink}#1}{#1}}}
+\newcommand{\itemhead}[1]{\par\noindent{\color{accent}\bfseries #1.}\enspace}
+\newcommand{\EE}{\mathbb E}
+\newcommand{\Prb}{\mathbb P}
+\newcommand{\OPT}{\operatorname{OPT}}
+\newcommand{\Drop}{\operatorname{Drop}}
+\newcommand{\cost}{\operatorname{cost}}
+\newcommand{\zlp}{z_{\mathrm{LP}}}
+\newcommand{\pos}[1]{(#1)_+}
+\begin{document}
+\thispagestyle{plain}
+{\small\sffamily\bfseries\color{accent} L FOREST AUGMENTATION\quad / \quad RESEARCH NOTE}\par
+{\LARGE\bfseries\color{ink} Weighted forest augmentation and\\[2pt]
+  2-edge connectivity with bounded weights}\par
+{\small Algorithm and proof \hfill 2 December 2026}\par
+\vspace{.2em}\hrule\vspace{.4em}
+
+Let $G$ be an undirected multigraph. Each edge label may be bought once. In weighted forest augmentation (FAP), a spanning forest $F$ is already installed at zero cost. A purchase $H$ is feasible if $F\cup H$ connects all vertices and remains connected after any one edge deletion. In the weighted 2-edge-connected spanning subgraph problem (2-ECSS), we may take $F=\varnothing$. Parallel edges are distinct labels throughout.
+
+\itemhead{Theorem}
+Fix a rational bound $K\ge1$. Suppose the ratio of the largest to the smallest positive edge weight is at most $K$. There is a deterministic polynomial-time algorithm that returns a feasible purchase $H$ on every feasible instance, with
+\[
+ \boxed{\displaystyle c(H)\ \le\
+    \left(2-\frac{10^{-17}}{K^6}\right)\zlp
+    \ \le\ \left(2-\frac{10^{-17}}{K^6}\right)\OPT .}
+ \tag{1}
+\]
+Here $\zlp$ is the optimum of the bounded Half-CG cut LP with the additional thin-set price inequalities defined in Section~\ref{sec:lp}. The theorem allows rational weights, arbitrary zero-weight edges, any number of distinct weights, and any number of free components. Applying it with an empty initial forest gives (1) directly for single-copy weighted 2-ECSS. The running time is polynomial for each fixed $K$, with a degree that depends on $K$. Section~\ref{sec:surplus} also treats bounded positive surpluses after subtracting the minimum weight.
+
+\itemhead{Algorithm at a glance}
+Normalize the minimum positive price to one. For a fractional solution $x$, let $z=c^\top x$, let $k$ count the free components including isolated vertices, and let $I$ be the fractional cost of links internal to them. Compute
+\[
+ d=x(L)-k,\qquad
+ \Delta=\frac{I+\sum_{e\text{ exterior}}c_e x_e^2}{z},
+ \qquad \gamma=10^{-8}/K^3 .
+\]
+Here $L$ is the set of paid links and $x(L)=\sum_{e\in L}x_e$.
+
+\begin{enumerate}
+\item If $d/z\ge\gamma$ or $\Delta\ge\gamma$, obtain two rooted arborescences from a packing, choose a connecting tree, and augment it by thin-set replacements. A violated price inequality can be returned instead. Sections~\ref{sec:packing}--\ref{sec:savings} give the two choices of connector prices.
+\item Otherwise, temporarily split the free trees into paths. Round a layered bipartite matching to join many of those paths at low cost, then complete the resulting path forest. Sections~\ref{sec:matching}--\ref{sec:finish} prove the cost bound.
+\item Without a supplied $x$, run the procedure at increasing LP budgets. At each trial it either returns an integral purchase or gives a valid separating inequality. Section~\ref{sec:algorithm} gives the precision and derandomization details.
+\end{enumerate}
+
+\itemhead{A thin-set price row in three vertices}
+Take a free path $a$--$b$--$c$, rooted at $a$. Each tree edge has a parallel backup of price one, and a link $ac$ costs $3/2$. Use both backups as reference up-links. Covering one reference costs at least one, and covering both costs $3/2$. The best cost per unit of reference price covered is therefore $3/4$. Row (3) requires fractional off-tree spending of at least $(1-\eta)\cdot2\cdot(3/4)$.
+
+\clearpage
+\head{Input reduction and the LP benchmark}\label{sec:lp}
+We assume feasibility, which can be tested on the graph of all available labels. A single vertex needs no purchase. Install every zero-cost edge and contract each connected component left after deleting the bridges of the zero-cost graph. The surviving zero-cost bridges form $F$. A cut between contracted vertices lifts to the original graph. Conversely, these contractions can be expanded after any one edge failure, since each contracted piece is connected and bridgeless. Thus feasibility and the optimum purchase price are preserved. Delete loops. Between a pair of physical vertices keep at most two labels, taking the cheapest and counting an installed edge first. An integral purchase using this pair can replace its chosen labels by the cheapest one or two: every cut retains the lesser of its former crossing count and two on that pair. This also preserves the optimum. Below, costs and cuts refer to this reduced graph, with positive prices scaled into $[1,K]$.
+
+Write $\delta_A(S)$ for labels of $A$ crossing $S$. The ordinary relaxation is
+\[
+ 0\le x_e\le1\quad(e\in L),\qquad
+ x(\delta_L(S))\ge2-|\delta_F(S)|\quad
+         (\varnothing\ne S\subsetneq V).
+ \tag{2}
+\]
+Bounded Half-CG adds the rank-one Chv\'atal--Gomory inequalities with multipliers in $\{0,1/2\}$ on the cut and box rows. Use the $\ge$ convention for every row and round the aggregate right-hand side up whenever all left-hand coefficients are integral. Nonnegativity rows may be used to make a half-integral left coefficient integral. This is a lower bound for every integral augmentation.
+
+\itemhead{The additional rows}
+Fix a spanning tree $T$ containing $F$ and a root. A link covers the tree path between its ends. Offer every nonempty subpath of an off-tree paid link as a \emph{shadow} at its physical price. For coincident shadows retain the cheapest realization. Buying a shadow is implemented by buying that physical link. An \emph{up-link} joins a vertex to an ancestor. Let $U$ be a nonempty family of shadow up-links whose paths are pairwise edge-disjoint. For a set $C$ of shadows, $\Drop_U(C)$ consists of up-links whose entire paths are contained in the union of the paths of $C$. Fix $\eta=10^{-19}/K^6$ and $b=\lceil1/\eta\rceil$. A set is $b$-thin if at most $b$ of its paths contain any one vertex. Define
+\[
+ h_T(U)=\min_{\substack{C\ b\text{-thin}\\ c(\Drop_U(C))>0}}
+            \frac{c(C)}{c(\Drop_U(C))}.
+\]
+The benchmark adds, for each such $T$, root, and $U$, the linear row
+\[
+       \sum_{e\in L\setminus T} c_e x_e
+          \ \ge\ (1-\eta)\,c(U)\,h_T(U).                  \tag{3}
+\]
+For fixed $T,U$ its right-hand side is a constant. A singleton reference shadow gives $h_T(U)\le1$. Traub and Zenklusen compute the minimum in polynomial time for fixed $b$ \cite[Lemma~4]{TZ}.
+
+\itemhead{Validity}
+For an integral augmentation, its off-tree links cover every edge of $T$, because across any fundamental tree cut only one label of $T$ crosses. Replace each such link by its cheapest full-path realization. The resulting cover costs at most the purchase's off-tree price. By the decomposition theorem \cite[Theorem~5]{TZ}, it partitions into $b$-thin sets. Except for reference up-links of total price at most $\eta c(U)$, each up-link's path is covered by one set of the partition. Each set costs at least $h_T(U)$ times the price it drops. Summing proves (3), even if one up-link is dropped more than once. This validity argument also works for any surviving subset of a reference cover.
+
+\itemhead{Original multigraph coordinates}
+One may take $\zlp$ on the reduced instance. For a benchmark in original coordinates, impose boxed Half-CG on the original vector, adjoin a reduced vector satisfying (2)--(3), and bound its paid price by the original objective. The proof uses just (2)--(3) on the reduced vector. Every integral purchase extends to these variables by the replacements above, and a rounded reduced purchase lifts at its stated cost.
+
+\clearpage
+\head{Packing and completing a connecting tree}\label{sec:packing}
+Give each of the two orientations of a paid edge $e$ capacity $x_e$ and each orientation of a free edge capacity one. Fix a root. Every proper nonempty shore excluding the root has incoming capacity at least two by (2). The rooted arborescence-packing polytope \cite[Theorem~4.9, (4.8)]{BF} supplies a polynomial-support distribution of pairs $D$ of arc-disjoint spanning out-arborescences. Each arc is used with probability at most its capacity. Indeed the capacity vector lies in the hull of arc sets containing such a pair. Compute a convex decomposition and extract a pair from each arc set. Directed minimum cuts separate the packing polytope; rational decomposition and minimum-cost arborescence packing are polynomial \cite{BF,GLS,GJT}. Count both arcs if both orientations occur. Then $\EE c(D)\le2z$.
+
+For each pair select a tree $Q$ on the free components, using distinct exterior labels represented in $D$, and root $T=F\cup Q$ at the packing root. Either arborescence connects the free components after contraction. We specify how to select $Q$ in the next section. Write $r_D=c(Q)$ and $j_D=\sum_{e\in Q}c_e x_e$.
+
+\itemhead{An initial cover at price at most $c(D)-r_D$}
+For each arc outside the physical tree $T$, take the shadow from its head to the least common ancestor of its endpoints in $T$, if nonempty. For any edge of $T$, the subtree below it has two entering arcs of $D$. At most one is the entering orientation of the unique tree label across this cut. The head of some off-tree entering arc therefore gives a shadow covering this edge. The total price of the shadows is at most $c(D)-r_D$, since every paid tree label occurs in $D$. Make their paths edge-disjoint by shortening them: if two upward paths overlap in edges, their tops are comparable. Remove from the path with the lower top its entire overlapping upper segment, which the other path covers. Ties can be settled either way. Drop empty paths. Each step reduces total path length and preserves coverage. This is the up-link construction used in forest augmentation \cite{GJT}.
+
+\itemhead{Greedy completion}
+While reference up-links remain, compute a minimizing $C$ for $h_T(U)$. Test (3) on the current $x$. If the row fails, return it. Otherwise buy the shadows of $C$ and remove $\Drop_U(C)$ from $U$. This terminates in at most $|V|-1$ iterations. The purchases cover all the original reference paths, so $T$ and the lifted physical purchases are bridgeless. Counting a physical label only once can only reduce cost.
+
+When remaining reference price is $u$, the cost per unit dropped is at most $\min\{1,(z-j_D)/[(1-\eta)u]\}$. Summing over steps gives the completion bound
+\[
+  \Phi_{(z-j_D)/(1-\eta)}(c(D)-r_D),\qquad
+  \Phi_a(v)=\int_0^v\min\{1,a/t\}\,dt
+    =\begin{cases}v& v\le a,\\ a(1+\log(v/a))&v>a,\ a>0.\end{cases}
+ \tag{4}
+\]
+Set $\Phi_0(v)=0$. The integral upper-bounds each step because its integrand decreases with $t$. The function is jointly concave in $(a,v)$ as the perspective of $\Phi_1$ and is nondecreasing in both arguments. Writing $\bar r=\EE r_D$ and $\bar j=\EE j_D$, Jensen's inequality bounds tree plus completion by
+\[
+              \bar r+\Phi_{(z-\bar j)/(1-\eta)}(2z-\bar r).       \tag{5}
+\]
+This bound applies if every tested row holds. The algorithm can try every pair in the decomposition and return its cheapest completed answer. Thus no sampling is needed.
+
+\clearpage
+\head{Two ways to pay for the tree}\label{sec:savings}
+Let $k$ denote the number of free components, $L_o$ the exterior links, $I=z-\sum_{e\in L_o}c_ex_e$ the internal fractional price, and $d=x(L)-k$. To see $d\ge0$, put $b_F=\sum_v\pos{\deg_F(v)-2}$. The forest degree sum gives
+\[
+ \sum_v\pos{2-\deg_F(v)}=2k+b_F.
+\]
+The paid singleton degrees must meet these deficits by (2), so $2x(L)\ge2k+b_F$. In particular $b_F\le2d$ and $k\le x(L)\le z$ for any reduced instance on at least two vertices.
+
+\itemhead{Discount one on each exterior label}
+For each $D$ find a minimum-cost quotient spanning tree among its physical labels at prices $c_e-1\ge0$. Its discounted cost is at most the average discounted exterior arc cost of the two constituent arborescences: each projects to a connected graph containing a tree. Adding back exactly $k-1$ discounts gives
+\[
+ \bar r\le\sum_{e\in L_o}(c_e-1)x_e+k-1
+       =z-[I+x(L_o)-k+1]\le z-d.
+ \tag{6}
+\]
+The last inequality uses $I\ge x(L\setminus L_o)$. For $k=1$ the connector is empty and the same bound holds.
+
+\itemhead{Discount a fraction of each exterior price}
+Instead minimize the tree cost at prices $c_e(1-x_e)$. Its discounted price is $r_D-j_D$. The same averaging gives
+\[
+ \bar r-\bar j\le\sum_{e\in L_o}c_ex_e(1-x_e)
+                =(1-\Delta)z,\qquad
+ \Delta=\frac{I+\sum_{e\in L_o}c_e x_e^2}{z}.                     \tag{7}
+\]
+For (6) take $a=z$, a valid larger completion budget in (5); for (7) take $a=z-\bar j$. With $v=2z-\bar r$ we obtain $v-a\ge sz$, where $s=d/z$ or $s=\Delta$, respectively. In both cases $0\le a\le z$, $v\le2z$, and $s\in[0,1]$.
+
+For $v\ge a>0$ write $w=v-a$. The saving $v-\Phi_a(v)=w-a\log(1+w/a)$ increases in $w$ and decreases in $a$. Hence it is at least $z\,g(s)$, with $g(s)=s-\log(1+s)$. Replacing $a$ by $a/(1-\eta)$ increases $\Phi$ by at most $2\eta z$: its derivative in $a$ is $\pos{\log(v/a)}$, the increase in $a$ is at most $2\eta a$, and $a\pos{\log(v/a)}\le v/\mathrm e\le z$. The extension at $a=0$ follows by continuity. Substitution in (5) yields a physical purchase of price at most
+\[
+                       [\,2-g(s)+2\eta\,]z.                        \tag{8}
+\]
+Since $g(s)=\int_0^s t/(1+t)\,dt\ge s^2/[2(1+s)]$, $s\ge\gamma$ saves at least $[\gamma^2/(2(1+\gamma))-2\eta]z>4\cdot10^{-17}z/K^6$.
+
+\itemhead{The remaining case}
+Assume $d/z,\Delta<\gamma$. While a vertex has free degree above two, remove an incident free edge and temporarily offer it as a paid label of price one with coordinate one. Each step reduces $b_F$ by at least one. After $r\le2d$ steps the free forest consists of paths. The transformed instance has $k'=k+r$, $z'=z+r$, $d'=d$, and
+$\Delta'\le(\Delta z+r)/z'\le3\gamma$. Indeed an old internal label that becomes exterior contributes $c_ex_e^2\le c_ex_e$. Every cut retains its former capacity, and the two-label cap still holds. Restoring these temporary labels to their original zero price can only lower the final cost. In the next two sections all parameters refer to this path instance; primes are suppressed.
+
+\clearpage
+\head{Joining free paths by a layered matching}\label{sec:matching}
+Call the two ends of a nontrivial free path its terminals. An isolated vertex is a single terminal with paid degree demand two. The terminal demands sum to $2k$. Since the total fractional paid degree is $2(k+d)$, the degree at nonterminals, plus the excess above demand at terminals, is at most $2d$ (in fact equal to it). Let $G_0$ consist of exterior paid labels with two terminal ends. Discarding internal labels and labels incident to nonterminals gives
+\[
+       x(G_0)\ge k+d-I-2d=k-d-I.                                    \tag{9}
+\]
+Between any pair of free paths there are at most eight labels in $G_0$: at most four pairs of terminals and two labels per physical pair.
+
+Choose the least power of two $\ell\ge100K$, so $\ell<200K$. Assign each component $v$ a uniform layer in $\mathbb Z/\ell\mathbb Z$ and an independent fair orientation, giving an entry and an exit terminal. Initially use independent component states. In a labeled incidence let $q_v^+$ be the indicator that it is at the exit, and $q_v^-$ the indicator that it is at the entry. For an isolate give both values $1/2$. Introduce a left outgoing and a right incoming vertex for each component. For the possible direction $v\to w$ of a physical label $e\in G_0$, put initial weight
+\[
+        y_{e,vw}=2\ell x_e q_v^+q_w^-\,
+                  \mathbf1_{\{\mathrm{layer}(w)=\mathrm{layer}(v)+1\}}.
+ \tag{10}
+\]
+Its expectation is $x_e/2$. The opposite direction cannot simultaneously have positive weight since $\ell\ge3$.
+
+\itemhead{Loss from imposing degree one}
+Let $Y$ be the load at a single bipartite vertex of component $v$. Conditional on $v$'s state, its mean $\mu$ is the $G_0$-degree at the relevant terminal, or half the $G_0$-degree at an isolate. The sum of $(\mu-1)_+$ over all copies is at most $2d$. Conditional on that state, different neighbor contributions are pairwise independent. For the bank $B$ of labels to one neighbor its contribution is between 0 and $2\ell x(B)$, with mean at most $x(B)$. Thus its variance is at most $2\ell x(B)^2\le16\ell\sum_{e\in B}x_e^2$. Each label can contribute to four copy estimates. Summed conditional variances are bounded by $64\ell\sum_{G_0}x_e^2\le64\ell\Delta z$. Write $S_v$ for the state of $v$. Applying $\EE[|Y-\mu|\mid S_v]\le\sqrt{\operatorname{Var}(Y\mid S_v)}$ and Cauchy--Schwarz over $2k$ copies, gives
+\[
+ \EE\sum_{\rm copies}(Y-1)_+\le2d+12\sqrt{k\ell\Delta z}.
+ \tag{11}
+\]
+Visit each copy, decreasing incident weights until its load is at most one. Decreases cannot create new overloads. At most the initial total overload is lost. Decompose the resulting fractional bipartite matching into integral matchings with its marginals. By (9)--(11) the expected cardinality is at least $k-3d-I-12\sqrt{k\ell\Delta z}$, and expected price is at most $z$ by (10).
+
+The selected arcs have indegree and outdegree at most one at every component. They lift to physical paths or cycles: two selected links at a nontrivial intermediate component meet opposite terminals, and at an isolate they meet at its single vertex. Every directed cycle goes through at least $\ell$ components since layers advance by one. Delete one selected label from each cycle. The result, including the free paths, is a spanning path forest. If $p$ is its number of components, then
+\[
+  \EE p\ \le\ k/\ell+3d+I+12\sqrt{k\ell\Delta z}.                   \tag{12}
+\]
+Indeed each remaining selected label reduces the original component count by one. In particular all the paid labels retained here have expected total price at most $z$.
+
+\clearpage
+\head{A sparse set of links between paths}\label{sec:sparse}
+We need a deterministic construction valid for each outcome of the matching. Let $P$ be a forest of $p$ spanning paths, and $X$ the available labels whose ends lie in different paths. There is a polynomially computable $X'\subseteq X$, with $|X'|\le4p$, such that every omitted label of $X$ has both ends in the same bridgeless component of $P\cup X'$. Thus after buying $X'$ and contracting bridgeless components, all omitted labels of $X$ are loops. This statement allows any number of attachment positions along the paths.
+
+\itemhead{Construction}
+Form the simple quotient on the $p$ paths, joining two quotient vertices whenever their bank contains a link of $X$. Work separately in its vertex-biconnected blocks, counting a simple bridge adjacency as a two-vertex block.
+\begin{enumerate}
+\item In a two-vertex block retain labels attaining the leftmost and rightmost attachment positions on each of the two paths. Keep at least two distinct labels if the bank has two or more. Four labels suffice: an extra choice is needed only when the extremes all used a single label.
+\item In a block on $s\ge3$ vertices retain, at each vertex, labels at the two extreme positions among the block's incident labels. Retain one if the positions coincide. Now build a vertex-biconnected spanning subgraph of the block that contains one such retained adjacency. Start with a simple cycle through this adjacency. Until the subgraph spans, add a path with two distinct ends in the current subgraph and new interior vertices. Such a path exists because any outside connected component has at least two distinct neighbors in the current subgraph. These additions preserve vertex-biconnectivity. Starting with a cycle of length $a$, the total number of adjacencies is at most $s+(s-a)\le2s-3$. Realize each adjacency by a physical label, reusing the designated retained one. The total number of labels is at most $2s+2s-4=4(s-1)$.
+\end{enumerate}
+For a quotient with $c$ connected components, $\sum_B(|V(B)|-1)=p-c$ by its block-cut forest. The count is therefore at most $4(p-c)$.
+
+\itemhead{Proof of preservation}
+Connectivity of the quotient is preserved, also after removing any single quotient vertex $v$ on its remaining connected groups. Indeed each large block stays connected on its surviving vertices and each two-vertex block keeps its adjacency when both ends survive. In the original connected component of $v$, the neighbors in one connected group of the quotient minus $v$ are exactly the neighbors of $v$ in one incident block.
+
+Delete a physical path edge inside $v$. Its two sides reconnect through $X$ exactly when some outside group has ports on both sides. In one direction travel through that group using the intact outside paths. In the other direction, if every group attaches to only one side, placing each group with that side gives a separating cut. Its extreme ports suffice to detect both sides, and the construction kept them and kept each outside group connected. Thus a path edge is a bridge in the retained graph exactly when it was one in the full graph.
+
+For a retained exterior label, deleting it leaves the free paths intact. It is a physical bridge precisely when it is the sole label on a simple bridge adjacency. The two-vertex rule preserves this condition; every selected adjacency inside a larger block has an alternative route through the spanning subgraph, or is an extra edge added to it. Hence the selected graph has the same original bridges, with their identities, and the same connected components as the full graph. Removing these bridges from both graphs leaves the same component partition: the retained partition refines the full one, and both have the same number of pieces. An omitted exterior label is a nonbridge in the full graph, so its ends lie in a common retained piece, as claimed.
+
+\clearpage
+\head{Completing a layered matching and bounding its cost}\label{sec:finish}
+Buy the set $X'$ from Section~\ref{sec:sparse} for the $p$ paths resulting from the matching. This costs at most $4Kp$. Next consider still unbought labels whose two ends lie on the same one of these paths. The terminals below are the terminals \emph{before} the matching was purchased. The ends of every nontrivial resulting path are such terminals, and their total number in the forest is at most $2k$, counting all original terminals.
+
+Let $t$ be the least power of two at least $100K$. Cut each nontrivial path into consecutive chains, each with at most $t$ gaps between consecutive original terminals. Chain endpoints are terminals; many nonterminals may lie in one gap. The number of chains is at most $p+2k/t$. For every same-path label whose path is contained in no single chain, its nonempty edge intersection with any chain is a prefix, a suffix, or the whole chain. On each chain buy labels attaining the longest such prefix and suffix, when present. A whole-chain intersection may serve both. This costs at most $2K(p+2k/t)$. Every tree edge on the path of an omitted label of this kind now lies on an actual cycle, so the label's endpoints lie in the same bridgeless component.
+
+After the purchases, contract all installed bridgeless components and retain the installed bridges for free. The remaining positive-price nonloops are among the unpaid labels local to one chain. Their fractional price is bounded as follows.
+\begin{itemize}
+\item Labels with a nonterminal end have fractional price at most $2Kd$ in total by the paid-degree count in Section~\ref{sec:matching}.
+\item A chain of $s\le t$ gaps has $s+1$ terminals. At most $s(s+1)$ physical labels join pairs of them, by the two-label cap. Summing over chains gives at most $2k(t+1)$ candidate labels. On this set $A$, Cauchy--Schwarz yields
+\[
+ \sum_{e\in A}c_ex_e
+    \le\sqrt{\Big(\sum_{e\in A}c_e\Big)\Big(\sum_{e\in A}c_ex_e^2\Big)}
+    \le\sqrt{2Kk(t+1)\Delta z}.
+\]
+Here internal labels satisfy $c_ex_e^2\le c_ex_e$.
+\end{itemize}
+The projected ordinary guide is feasible: raising installed coordinates to one preserves all cuts, and each cut after contraction lifts to a cut of the same capacity. A factor-two completion costs at most twice the surviving fractional price. To compute it, use the least-price pair in the packing decomposition of Section~\ref{sec:packing} on this residual graph (stop if only one vertex survives), and buy its distinct physical labels. Every shore away from the root has two entering arcs on distinct physical labels. Free edges are included, so the result is a valid augmentation after expansion.
+
+Adding all costs and using (12) and $k\le z$ gives the following ratio relative to the path guide:
+\[
+ 1+\frac{6K}{\ell}+\frac{4K}{t}
+ +\frac{22Kd}{z}+\frac{6KI}{z}
+ +72K\sqrt{\ell\Delta}+2\sqrt{2K(t+1)\Delta}.                    \tag{13}
+\]
+The first unit pays for the selected matching. The term $6K\EE p+4Kk/t$ pays for interpath labels and chain extremes; the completion accounts for $4Kd$ and twice the square-root price above. In this branch $d/z\le\gamma$, $I/z\le\Delta\le3\gamma$ and $\ell,t\in[100K,200K)$. The first two error terms sum to at most $.10$, the two terms linear in $d/z,I/z$ to at most $40K\gamma$, and the last two to less than $.177$ and $.007$, respectively. Thus (13) is less than $1.30$. The conversion from the original forest increased its fractional price by a factor of at most $1+2\gamma$. Restoring the original zero prices therefore gives a ratio less than $1.301$ in this branch.
+
+\clearpage
+\head{Determinism, budget search, and the final margin}\label{sec:algorithm}
+\itemhead{Matching enumeration}
+The mean and variance arguments used at most three-wise independence of the component states. Take a binary field of size $q$, the least power of two at least $\max\{k,2\ell\}$. Evaluate every polynomial of degree at most two over this field at $k$ distinct field elements. Uniform coefficients yield independent uniform values at any three distinct arguments by interpolation. Project each value to $\log_2(2\ell)$ bits for the orientation and layer. Enumerating these $q^3$ choices implements the distribution deterministically. The field can be constructed in polynomial time, for example by enumerating monic polynomials of the required logarithmic degree until one is irreducible. For each choice, trim the loads in (11) by successive subtractions, decompose the rational bipartite matching into a polynomial list, finish every listed outcome and keep the cheapest. Bipartite matching integrality and polynomial convex decomposition give exactly the marginals used in the proof \cite{GLS}. A minimum over this enumeration attains at most the analyzed expectation.
+
+\itemhead{Obtaining a solution without an LP guide}
+Let $\sigma=10^{-17}/K^6$ and consider a trial budget $B$. On a rational query, test boxes, (2) by a minimum cut with free capacities one, and $c^\top x\le B$. Any failure separates the query. For a passing query run the first applicable branch on page~1. In the packing branch, either return a violated row (3) encountered by relative greedy or complete all pairs and take the cheapest result. The path branch always returns an integral result. By (8) and (13) a successful query yields price at most $(2-4\sigma)B$.
+
+These tests give a polynomial round-or-separate implementation of rational ellipsoid feasibility \cite[Chapter~6]{GLS}: continue as long as a valid inequality is returned and stop on the first rounded solution. Every returned inequality contains the entire target budget slice. If the procedure uses only separating inequalities, the exact rational feasibility bound certifies emptiness of the slice; the standard affine-hull treatment also applies to lower-dimensional slices. To see that the input to this method is well described, there are finitely many trees, shadows, and edge-disjoint reference sets. Each ratio defining (3) is attained by a subset of the polynomial shadow ground set, so its numerator and denominator have polynomial bit length for rational prices. Take the oracle target to be the boxes, ordinary cuts and (3). Their optimum is at most $\zlp$, so this proves the comparison without a separation oracle for Half-CG.
+
+If a budget slice is nonempty the oracle must produce an answer, because it can never validly cut off the entire slice. Start at budget one and multiply by $1+\sigma$ after each unsuccessful search, up to the all-label price (or the first geometric budget above it). Unless the contracted instance is already trivial, some free cut requires at least one positive paid unit, so the initial budget is a lower bound. By the first budget at or above the smaller optimum the search succeeds, possibly earlier. Its output costs at most $(2-4\sigma)(1+\sigma)\zlp\le(2-\sigma)\zlp$. For fixed $K$ the number of budgets is polynomial in the binary input length. This proves (1).
+
+\itemhead{Where bounded weights enter}
+The packing and density bounds allow arbitrary prices. Boundedness pays for the $O(p+k/t)$ actual links used after the matching and controls the total list price of local candidates in (13). The proof gives a fixed positive margin for each fixed weight ratio. With $K$ increasing, its guaranteed margin decreases as $K^{-6}$.
+
+\clearpage
+\head{A second weight condition for positive-price 2-ECSS}\label{sec:surplus}
+When the original weights are positive, one can bound their \emph{surpluses} instead. Scale the least weight to one, put $s_e=c_e-1$, and install the weight-one edges $E_1$ temporarily. Contract their bridgeless components and reduce parallel labels as in Section~\ref{sec:lp}. Suppose the positive surpluses on the surviving links have largest-to-smallest ratio at most $K_s$. Even two original prices $1$ and $M$ for arbitrarily large $M$ satisfy this condition with $K_s=1$.
+
+\itemhead{Corollary}
+There is a deterministic polynomial-time algorithm for fixed $K_s$ with factor $2-10^{-17}/(2K_s^6)$. Its LP minimizes $z=c^\top x$ subject to original boxed Half-CG and an auxiliary reduced augmentation satisfying (2)--(3) at surplus prices, with cost at most $Z=s^\top x$. Every integral solution extends after installing $E_1$, so this is a lower bound. If the cheap graph is already bridgeless, take $B=\varnothing$ in the construction below.
+
+\itemhead{Algorithm and proof}
+Let $\alpha=2-10^{-17}/K_s^6$. Run the bounded-weight forest algorithm to obtain labels $B$ that make $E_1\cup B$ bridgeless and satisfy $s(B)\le\alpha Z$ for every feasible comparison vector. This follows directly from the smaller oracle target in Section~\ref{sec:algorithm}, after rescaling its positive surpluses. Lift $B$ and work in the original multigraph throughout the next steps. Compute a spanning tree $T$ of $E_1\cup B$. For each tree edge $f$ fix an off-tree label $a_f$ across its fundamental cut in that graph. Compute and compare the following two candidates.
+\begin{enumerate}
+\item Buy $T$ and every $a_f$, counting each physical label once. Every tree edge has a cycle and there are at most $2(n-1)$ labels. The price is at most $2(n-1)+s(B)$, where $n$ is the number of original vertices.
+\item Temporarily set the prices of $B$ to one, and let $O$ be the set of odd-degree vertices of $T$. Find a minimum-price $O$-join $J$ in the whole input graph. This is a set of edges with odd-degree vertices exactly $O$. The Edmonds--Johnson odd-cut description of its dominant \cite[Section~8.5]{GLS} bounds its temporary price by $z/2$, since $x/2$ crosses every $O$-odd cut to extent at least one. Buy $T$, the edges $J\setminus T$, and $a_f$ for each $f\in J\cap T$. Each fundamental cut is $O$-odd because exactly one tree edge crosses it. Its crossing edge in $J$ is either off-tree or is $f$, in which case $a_f$ protects it. Each substitution costs one at temporary prices. Restoring actual prices adds at most $s(B)$ in total, so the price is at most $n-1+z/2+s(B)$.
+\end{enumerate}
+The singleton cuts imply $n\le x(E)=z-Z$ for $n\ge2$. Write $\tau=Z/z$. Dividing the candidate prices by $z$ gives upper bounds $2-(2-\alpha)\tau$ and $3/2+(\alpha-1)\tau$. The former decreases and the latter increases, and they meet at $\tau=1/2$ with value $1+\alpha/2$. Taking the cheaper actual candidate proves the corollary.
+
+\pdfbookmark[1]{References}{refpage}
+\begingroup\small
+\begin{thebibliography}{4}
+\setlength{\itemsep}{.15em}
+\bibitem{BF} K. B\'erczi and A. Frank. \emph{Packing Arborescences}. RIMS K\^oky\^uroku Bessatsu B23, 1--31, 2010. In particular Theorem 4.9 and (4.8).
+ \href{https://www.kurims.kyoto-u.ac.jp/~kenkyubu/bessatsu/open/B23/pdf/B23_001.pdf}{Full text}.
+\bibitem{GJT} F. Grandoni, A. Jabal Ameli and V. Traub. \emph{Breaching the 2-Approximation Barrier for the Forest Augmentation Problem}. STOC 2022. The packed-arborescence and up-link constructions appear in Sections 2 and 4 and Appendix A.
+ \href{https://arxiv.org/abs/2112.11799}{arXiv:2112.11799}.
+\bibitem{GLS} M. Gr\"otschel, L. Lov\'asz and A. Schrijver. \emph{Geometric Algorithms and Combinatorial Optimization}. Springer, 1988. Chapters 6--7 cover rational polyhedra, oracle algorithms, and convex decomposition.
+ \href{https://www.zib.de/userpage/groetschel/pubnew/paper/groetschellovaszschrijver1988.pdf}{Full text}.
+\bibitem{TZ} V. Traub and R. Zenklusen. \emph{A Better-Than-2 Approximation for Weighted Tree Augmentation}. FOCS 2021. Lemma 4 computes a minimum-density thin set; Theorem 5 supplies the decomposition used to prove (3).
+ \href{https://arxiv.org/abs/2104.07114}{arXiv:2104.07114}.
+\end{thebibliography}
+\endgroup
+\end{document}
