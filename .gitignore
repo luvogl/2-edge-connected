@@ -9,3 +9,6 @@
 *.synctex.gz
 *.toc
 *.pdf
+
+# Lake build and dependency cache
+/.lake/
