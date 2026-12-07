@@ -17,7 +17,11 @@ The project pins Lean 4.36.0 and the Mathlib revision in the Lake manifest. The 
 
 ## Check a proof submission
 
-Add the proofs to [Solution.lean](Solution.lean), importing `Model`. Use the fully qualified theorem names and signatures from [the challenge](Challenge/Challenge.lean). The submission entry point starts empty.
+Proofs live in topic modules under [`Solution/`](Solution/), and [Solution.lean](Solution.lean) re-exports the submitted theorems. Use the fully qualified names and signatures from [the challenge](Challenge/Challenge.lean) when adding a proof. Import `Model` for the definitions and add a public import to `Solution.lean` when introducing a module with a comparator target.
+
+The rounding oracle composes the packing and path constructions. Normalization transfers its purchase to the original graph, and the surplus algorithm compares the tree with backups against the tree with a parity join. [Rounding modules](Solution/Rounding/) · [Normalization modules](Solution/Normalization/) · [Surplus modules](Solution/Surplus/)
+
+The exact LP solver in `Solution/Optimization/ExactLP` is adapted from the forest-augmentation formalization at revision `ff10561`. `Solution/Optimization/RootedPurchase.lean` connects it to the bounded-weights graph and machine encodings. [Forest-augmentation source](https://github.com/luvogl/forest-augmentation/tree/ff10561706a394e266b0d1bc5c13cb05380eca3c)
 
 ```sh
 lake build Solution
