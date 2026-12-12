@@ -241,7 +241,16 @@ $2-1/(5M+3)$, relative to the cut relaxation, when all costs are positive and
 the ratio between the largest and the smallest cost is at most~$M$; zero
 costs, and with them forest augmentation, are not covered. For primal-dual
 algorithms, a recent preprint of Danciu and Ibrahimpur~\cite{DI26} improves
-the best known factor from $3$ to $\sqrt3+1$. For unit costs there has been steady progress: after
+the best known factor from $3$ to $\sqrt3+1$. Fu, Klein and Koh~\cite{FKK26}
+recently showed how to compute a $2$-edge-connected subgraph, using each edge
+at most once, of cost at most that of any fractionally $3$-edge-connected
+solution. As they note, this gives a factor below~$2$ for instances in which
+every value of an optimal fractional solution is at most $3/4-\eps$. Their
+result settles the case $k=3$ of a line of work that rounds a fractionally
+$k$-edge-connected solution, at no greater cost, to a subgraph of slightly
+smaller connectivity~\cite{HKZ24,KS25,NC25,Nut25}.
+
+For unit costs there has been steady progress: after
 $3/2$~\cite{KV94} and $17/12$~\cite{CSS01}, factor~$4/3$ was obtained with
 different techniques~\cite{SV14,HVV19}, followed by
 $118/89+\eps$~\cite{GGJ23}, $1.3+\eps$~\cite{KN23}, $5/4$~\cite{BGGHJL25}
