@@ -127,12 +127,14 @@ spanning tree, and the matching augmentation problem~\cite{CDGKN20} is the
 special case in which the zero-cost edges form a matching and all other edges
 have unit cost.
 
-Over the last decade the factor~$2$ has been improved for several of these
-special cases: for TAP, first with bounded and eventually with arbitrary
-costs~\cite{Adj19,FGKS18,TZ21,TZ22}; for connectivity
-augmentation~\cite{BGJ20,CTZ21,TZ23}; and for costs in $\{0,1\}$, where the
-free forest is arbitrary~\cite{GJT22}. For general costs, however, factor~$2$
-has remained the best known.
+Over the last decade the factor~$2$ has been improved for several special
+cases: for TAP, first with bounded and eventually with arbitrary
+costs~\cite{Adj19,FGKS18,TZ21,TZ22,CDKS26}; for connectivity
+augmentation~\cite{BGJ20,CTZ21,TZ23}; for matching
+augmentation~\cite{CDGKN20,CCDZ23,GHM23,BDS22} and, more generally, for costs
+in $\{0,1\}$, where the free forest is arbitrary~\cite{GJT22}; and, very
+recently, for positive costs of bounded ratio~\cite{HK26}. For general costs, however,
+factor~$2$ has remained the best known.
 
 % ---------------------------------------------------------------------------
 \subsection{Our results}\label{sec:results}
@@ -233,10 +235,18 @@ the guarantee of \cref{thm:main} (\cref{sec:combine}).
 \paragraph{$2$-ECSS and survivable network design.}
 Weighted $2$-ECSS is NP-hard, since it contains the Hamiltonian cycle problem.
 The factor~$2$ from arborescence packings~\cite{Edm73,KV94} and from iterative
-rounding~\cite{Jai01} has been the best known for general costs. For unit costs
-there has been steady progress, from $3/2$~\cite{KV94} to $4/3$~\cite{SV14} and
-$118/89$~\cite{GGJ23}, with further improvements since then
-(e.g.,~\cite{KN23}). Our rounding in \cref{sec:frontier} uses the iterative
+rounding~\cite{Jai01} has been the best known for general costs. In a very
+recent preprint, Hommelsheim and Kollenberg~\cite{HK26} obtain factor
+$2-1/(5M+3)$, relative to the cut relaxation, when all costs are positive and
+the ratio between the largest and the smallest cost is at most~$M$; zero
+costs, and with them forest augmentation, are not covered. For primal-dual
+algorithms, a recent preprint of Danciu and Ibrahimpur~\cite{DI26} improves
+the best known factor from $3$ to $\sqrt3+1$. For unit costs there has been steady progress: after
+$3/2$~\cite{KV94} and $17/12$~\cite{CSS01}, factor~$4/3$ was obtained with
+different techniques~\cite{SV14,HVV19}, followed by
+$118/89+\eps$~\cite{GGJ23}, $1.3+\eps$~\cite{KN23}, $5/4$~\cite{BGGHJL25}
+(see also~\cite{GHL24}), and $5/4-\eta$ for a constant
+$\eta\ge10^{-6}$~\cite{HLL26}. Our rounding in \cref{sec:frontier} uses the iterative
 rounding theorem of Fleischer, Jain and Williamson~\cite{FJW06} for
 vertex-connectivity requirements at most two.
 
@@ -244,12 +254,16 @@ vertex-connectivity requirements at most two.
 Frederickson and J\'aJ\'a~\cite{FJ81} gave a $2$-approximation for weighted
 TAP. For unit costs, a long line of work~\cite{Nag03,EFKN09,KN16,GKZ18,CTZ21}
 gave factors well below~$2$. The cut relaxation for TAP has integrality gap at
-least $3/2$~\cite{CKKK08}. For weighted TAP, Adjiashvili~\cite{Adj19} gave the
+least $3/2$~\cite{CKKK08}, and for unit costs Nutov~\cite{Nut21} bounded it
+by $28/15$. For weighted TAP, Adjiashvili~\cite{Adj19} gave the
 first factor below~$2$ for bounded costs, and Fiorini, Gro\ss, K\"onemann and
 Sanit\`a~\cite{FGKS18} improved this to $3/2+\eps$ using
 $\{0,\frac12\}$-Chv\'atal--Gomory cuts~\cite{Chv73,CF96}. Traub and Zenklusen
 removed the boundedness assumption, first with factor
-$1+\ln2+\eps$~\cite{TZ21} and then with $1.5+\eps$~\cite{TZ22}. We use two
+$1+\ln2+\eps$~\cite{TZ21} and then with $1.5+\eps$~\cite{TZ22}.
+Cohen-Addad, Drygala, Klein and Svensson~\cite{CDKS26} obtained a randomized
+ratio below $1.49$ by rounding a strong linear programming relaxation
+inspired by lift-and-project methods. We use two
 ingredients of~\cite{TZ21}: the relative greedy algorithm over thin sets and its
 decomposition theorem. The latter lets us certify the progress of the greedy
 algorithm against the fractional solution rather than against an optimal
@@ -260,10 +274,27 @@ improvements~\cite{CTZ21} and an extension to weighted instances~\cite{TZ23}.
 \paragraph{Forest and matching augmentation.}
 Grandoni, Jabal Ameli and Traub~\cite{GJT22} gave the first approximation
 below~$2$ for forest augmentation with unit link costs, that is, for $2$-ECSS
-with costs in $\{0,1\}$. We borrow from their work the idea of reading a
-spanning tree and a family of up-links off a packing of two arborescences. For
-the matching augmentation problem a $7/4$-approximation is
-known~\cite{CDGKN20}.
+with costs in $\{0,1\}$. Their algorithm relies on a better-than-$2$
+approximation for path augmentation, the case in which the free forest
+consists of paths, and Hommelsheim~\cite{Hom26} improved the factor for paths
+of bounded length. We borrow from~\cite{GJT22} the idea of reading a spanning
+tree and a family of up-links off a packing of two arborescences.
+
+Cheriyan, Dippel, Grandoni, Khan and Narayan~\cite{CDGKN20} gave a
+$7/4$-approximation for the matching augmentation problem, which was improved
+to $5/3$~\cite{CCDZ23} and to $13/8$~\cite{GHM23}. The analyses of~\cite{CDGKN20,CCDZ23} do not compare
+with the cut relaxation. Bamas, Drygala and Svensson~\cite{BDS22} gave a simple
+algorithm guided by an extreme point of the cut relaxation: it computes a
+depth-first search tree of the support and augments it optimally. Its output
+costs at most $2-c$ times the optimum of the cut relaxation for an absolute
+constant $c>0$, which gave the first upper bound below~$2$ on the integrality
+gap of the cut relaxation for matching augmentation; they also showed that
+this gap is at least~$4/3$. In a recent preprint, Alimi and
+M\"omke~\cite{AM26} reanalyze the same algorithm and obtain the upper bound
+$59/33\approx1.788$. Bamas, Drygala and Svensson asked whether the integrality
+gap of the cut relaxation is below~$2$ for forest augmentation. Our results do
+not answer this question, since our guarantee is relative to the stronger
+relaxation~$P_\diamond$.
 
 \paragraph{Techniques.}
 The relative greedy algorithm goes back to Zelikovsky~\cite{Zel96} and has been
@@ -2634,7 +2665,10 @@ Several questions remain.
 \item Our guarantee is relative to $P_\diamond$, which contains inequalities
   generated at all admissible repricings. What is the integrality gap of the
   cut relaxation, or of its $\{0,\frac12\}$-Chv\'atal--Gomory closure, for
-  weighted $2$-ECSS?
+  weighted $2$-ECSS? It is known to be below~$2$ for matching
+  augmentation~\cite{BDS22,AM26} and for positive costs of bounded
+  ratio~\cite{HK26}, and the question was raised for forest augmentation
+  in~\cite{BDS22}.
 \item The repricing of \cref{thm:reduce} and the simultaneous rank bound of
   \cref{lem:rank} do not depend on the near-spanning-tree rounding. They may be
   useful for other network design problems in which arborescence packings give

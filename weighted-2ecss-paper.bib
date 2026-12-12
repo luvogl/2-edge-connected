@@ -1,10 +1,16 @@
 % Bibliography for weighted-2ecss-paper.tex
 %
 % BF10, GJT22, GLS88, Sch03, TZ21 and FJW06 are references of the research
-% draft (weighted-2ecss-full-proof.tex). The entries copied from
-% bounded/bounded-weights-paper.bib carry over that file's warning: they were
-% added for the introduction and related work and should be verified (venues,
-% pages, claimed factors) before submission. Edm65 is new here.
+% draft (weighted-2ecss-full-proof.tex). The other entries were added for the
+% introduction and related work.
+%
+% Checked on 2026-12-12: entries for work on 2-ECSS, tree, connectivity,
+% forest and matching augmentation were compared with Crossref, arXiv and
+% DROPS metadata (venue, year, pages, DOI) and the claimed factors with the
+% papers' abstracts or theorem statements. Remaining classical entries
+% (textbooks, Edm65, Edm73, Chv73, CF96, Zel96, CFLP00, BF10) were not
+% re-checked against a primary source. AM26, DI26, GHL24 and HK26 are
+% preprints without a peer-reviewed version at the time of checking.
 
 @book{Sch03,
   author    = {Alexander Schrijver},
@@ -48,7 +54,9 @@
   author    = {Fabrizio Grandoni and Afrouz {Jabal Ameli} and Vera Traub},
   title     = {Breaching the 2-Approximation Barrier for the Forest Augmentation Problem},
   booktitle = {Proceedings of the 54th Annual ACM Symposium on Theory of Computing (STOC)},
+  pages     = {1598--1611},
   year      = {2022},
+  doi       = {10.1145/3519935.3520035},
   note      = {arXiv:2112.11799}
 }
 
@@ -63,8 +71,11 @@
   author    = {Vera Traub and Rico Zenklusen},
   title     = {A Better-Than-2 Approximation for Weighted Tree Augmentation},
   booktitle = {Proceedings of the 62nd Annual IEEE Symposium on Foundations of Computer Science (FOCS)},
+  pages     = {1--12},
   year      = {2021},
-  note      = {arXiv:2104.07114}
+  doi       = {10.1109/FOCS52979.2021.00010},
+  note      = {Full version arXiv:2104.07114. Journal version, together with
+               the SODA 2022 local search paper: J.~ACM 72(2), 2025}
 }
 
 % ---------------------------------------------------------------------------
@@ -88,7 +99,30 @@
   volume  = {41},
   number  = {2},
   pages   = {214--235},
-  year    = {1994}
+  year    = {1994},
+  doi     = {10.1145/174652.174654}
+}
+
+@article{CSS01,
+  author  = {Joseph Cheriyan and Andr{\'a}s Seb{\H{o}} and Zolt{\'a}n Szigeti},
+  title   = {Improving on the 1.5-Approximation of a Smallest 2-Edge Connected Spanning Subgraph},
+  journal = {SIAM Journal on Discrete Mathematics},
+  volume  = {14},
+  number  = {2},
+  pages   = {170--180},
+  year    = {2001},
+  doi     = {10.1137/S0895480199362071}
+}
+
+@article{HVV19,
+  author  = {Christoph Hunkenschr{\"o}der and Santosh Vempala and Adrian Vetta},
+  title   = {A 4/3-Approximation Algorithm for the Minimum 2-Edge Connected Subgraph Problem},
+  journal = {ACM Transactions on Algorithms},
+  volume  = {15},
+  number  = {4},
+  pages   = {55:1--55:28},
+  year    = {2019},
+  doi     = {10.1145/3341599}
 }
 
 @article{Jai01,
@@ -125,14 +159,62 @@
   author    = {Mohit Garg and Fabrizio Grandoni and Afrouz {Jabal Ameli}},
   title     = {Improved Approximation for Two-Edge-Connectivity},
   booktitle = {Proceedings of the 2023 ACM-SIAM Symposium on Discrete Algorithms (SODA)},
-  year      = {2023}
+  pages     = {2368--2410},
+  year      = {2023},
+  doi       = {10.1137/1.9781611977554.ch92}
 }
 
 @inproceedings{KN23,
   author    = {Yusuke Kobayashi and Takashi Noguchi},
   title     = {An Approximation Algorithm for Two-Edge-Connected Subgraph Problem via Triangle-Free Two-Edge-Cover},
   booktitle = {Proceedings of the 34th International Symposium on Algorithms and Computation (ISAAC)},
-  year      = {2023}
+  series    = {LIPIcs},
+  volume    = {283},
+  pages     = {49:1--49:10},
+  year      = {2023},
+  doi       = {10.4230/LIPIcs.ISAAC.2023.49}
+}
+
+@inproceedings{BGGHJL25,
+  author    = {Miguel Bosch-Calvo and Mohit Garg and Fabrizio Grandoni and Felix Hommelsheim and Afrouz {Jabal Ameli} and Alexander Lindermayr},
+  title     = {A 5/4-Approximation for Two-Edge Connectivity},
+  booktitle = {Proceedings of the 57th Annual ACM Symposium on Theory of Computing (STOC)},
+  pages     = {653--664},
+  year      = {2025},
+  doi       = {10.1145/3717823.3718275}
+}
+
+@misc{GHL24,
+  author       = {Mohit Garg and Felix Hommelsheim and Alexander Lindermayr},
+  title        = {Two-Edge Connectivity via {Pac-Man} Gluing},
+  howpublished = {arXiv:2408.05282},
+  year         = {2024},
+  url          = {https://arxiv.org/abs/2408.05282}
+}
+
+@inproceedings{HLL26,
+  author    = {Felix Hommelsheim and Alexander Lindermayr and Zhenwei Liu},
+  title     = {A Better-Than-5/4-Approximation for Two-Edge Connectivity},
+  booktitle = {Proceedings of the 2026 ACM-SIAM Symposium on Discrete Algorithms (SODA)},
+  pages     = {1468--1520},
+  year      = {2026},
+  doi       = {10.1137/1.9781611978971.54}
+}
+
+@misc{HK26,
+  author       = {Felix Hommelsheim and Joel Kollenberg},
+  title        = {Breaking the Factor-Two Barrier for Bounded-Cost Weighted Two-Edge-Connected Spanning Subgraph},
+  howpublished = {arXiv:2612.07810},
+  year         = {2026},
+  url          = {https://arxiv.org/abs/2612.07810}
+}
+
+@misc{DI26,
+  author       = {Ana Cezara Danciu and Sharat Ibrahimpur},
+  title        = {Better-than-3 Approximation for {2ECSS} Using the Primal-Dual Method},
+  howpublished = {arXiv:2611.32924},
+  year         = {2026},
+  url          = {https://arxiv.org/abs/2611.32924}
 }
 
 @article{Nag03,
@@ -151,6 +233,7 @@
   journal = {ACM Transactions on Algorithms},
   volume  = {5},
   number  = {2},
+  pages   = {21:1--21:17},
   year    = {2009}
 }
 
@@ -167,6 +250,7 @@
   author    = {Fabrizio Grandoni and Christos Kalaitzis and Rico Zenklusen},
   title     = {Improved Approximation for Tree Augmentation: Saving by Rewiring},
   booktitle = {Proceedings of the 50th Annual ACM Symposium on Theory of Computing (STOC)},
+  pages     = {632--645},
   year      = {2018}
 }
 
@@ -174,6 +258,7 @@
   author    = {Federica Cecchetto and Vera Traub and Rico Zenklusen},
   title     = {Bridging the Gap Between Tree and Connectivity Augmentation: Unified and Stronger Approaches},
   booktitle = {Proceedings of the 53rd Annual ACM Symposium on Theory of Computing (STOC)},
+  pages     = {370--383},
   year      = {2021}
 }
 
@@ -183,7 +268,9 @@
   journal = {ACM Transactions on Algorithms},
   volume  = {15},
   number  = {2},
+  pages   = {19:1--19:26},
   year    = {2019},
+  doi     = {10.1145/3182395},
   note    = {Preliminary version in SODA 2017}
 }
 
@@ -191,6 +278,7 @@
   author    = {Samuel Fiorini and Martin Gro{\ss} and Jochen K{\"o}nemann and Laura Sanit{\`a}},
   title     = {Approximating Weighted Tree Augmentation via {C}hv{\'a}tal--{G}omory Cuts},
   booktitle = {Proceedings of the 29th Annual ACM-SIAM Symposium on Discrete Algorithms (SODA)},
+  pages     = {817--831},
   year      = {2018}
 }
 
@@ -198,21 +286,47 @@
   author    = {Vera Traub and Rico Zenklusen},
   title     = {Local Search for Weighted Tree Augmentation and {S}teiner Tree},
   booktitle = {Proceedings of the 2022 ACM-SIAM Symposium on Discrete Algorithms (SODA)},
+  pages     = {3253--3272},
   year      = {2022}
+}
+
+@inproceedings{CDKS26,
+  author    = {Vincent Cohen-Addad and Marina Drygala and Nathan Klein and Ola Svensson},
+  title     = {A Strong Linear Programming Relaxation for Weighted Tree Augmentation},
+  booktitle = {Proceedings of the 58th Annual ACM Symposium on Theory of Computing (STOC)},
+  pages     = {2176--2186},
+  year      = {2026},
+  doi       = {10.1145/3798129.3800920}
+}
+
+@article{Nut21,
+  author  = {Zeev Nutov},
+  title   = {On the Tree Augmentation Problem},
+  journal = {Algorithmica},
+  volume  = {83},
+  number  = {2},
+  pages   = {553--575},
+  year    = {2021},
+  doi     = {10.1007/s00453-020-00765-9}
 }
 
 @inproceedings{TZ23,
   author    = {Vera Traub and Rico Zenklusen},
   title     = {A $(1.5+\epsilon)$-Approximation Algorithm for Weighted Connectivity Augmentation},
   booktitle = {Proceedings of the 55th Annual ACM Symposium on Theory of Computing (STOC)},
-  year      = {2023}
+  pages     = {1820--1833},
+  year      = {2023},
+  doi       = {10.1145/3564246.3585122}
 }
 
 @inproceedings{BGJ20,
   author    = {Jaros{\l}aw Byrka and Fabrizio Grandoni and Afrouz {Jabal Ameli}},
   title     = {Breaching the 2-Approximation Barrier for Connectivity Augmentation: A Reduction to {S}teiner Tree},
   booktitle = {Proceedings of the 52nd Annual ACM Symposium on Theory of Computing (STOC)},
-  year      = {2020}
+  pages     = {815--825},
+  year      = {2020},
+  doi       = {10.1145/3357713.3384301},
+  note      = {Journal version in SIAM J.\ Comput.\ 52(3), 2023}
 }
 
 @article{CDGKN20,
@@ -220,7 +334,63 @@
   title   = {The Matching Augmentation Problem: A $7/4$-Approximation Algorithm},
   journal = {Mathematical Programming},
   volume  = {182},
-  year    = {2020}
+  number  = {1--2},
+  pages   = {315--354},
+  year    = {2020},
+  doi     = {10.1007/s10107-019-01394-z}
+}
+
+@article{CCDZ23,
+  author  = {Joseph Cheriyan and Robert Cummings and Jack Dippel and Jasper Zhu},
+  title   = {An Improved Approximation Algorithm for the Matching Augmentation Problem},
+  journal = {SIAM Journal on Discrete Mathematics},
+  volume  = {37},
+  number  = {1},
+  pages   = {163--190},
+  year    = {2023},
+  doi     = {10.1137/21M1453505}
+}
+
+@inproceedings{GHM23,
+  author    = {Mohit Garg and Felix Hommelsheim and Nicole Megow},
+  title     = {Matching Augmentation via Simultaneous Contractions},
+  booktitle = {Proceedings of the 50th International Colloquium on Automata, Languages, and Programming (ICALP)},
+  series    = {LIPIcs},
+  volume    = {261},
+  pages     = {65:1--65:17},
+  year      = {2023},
+  doi       = {10.4230/LIPIcs.ICALP.2023.65}
+}
+
+@inproceedings{BDS22,
+  author    = {{\'E}tienne Bamas and Marina Drygala and Ola Svensson},
+  title     = {A Simple {LP}-Based Approximation Algorithm for the Matching Augmentation Problem},
+  booktitle = {Proceedings of the 23rd Conference on Integer Programming and Combinatorial Optimization (IPCO)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {13265},
+  pages     = {57--69},
+  publisher = {Springer},
+  year      = {2022},
+  doi       = {10.1007/978-3-031-06901-7_5}
+}
+
+@misc{AM26,
+  author       = {Morteza Alimi and Tobias M{\"o}mke},
+  title        = {A $59/33$ Cut-{LP} Guarantee for Matching Augmentation},
+  howpublished = {arXiv:2609.26531},
+  year         = {2026},
+  url          = {https://arxiv.org/abs/2609.26531}
+}
+
+@inproceedings{Hom26,
+  author    = {Felix Hommelsheim},
+  title     = {Improved Approximation Algorithms for Bounded-Length Path Augmentation},
+  booktitle = {Approximation, Randomization, and Combinatorial Optimization (APPROX/RANDOM)},
+  series    = {LIPIcs},
+  volume    = {392},
+  pages     = {7:1--7:22},
+  year      = {2026},
+  doi       = {10.4230/LIPIcs.APPROX/RANDOM.2026.7}
 }
 
 @article{CKKK08,
