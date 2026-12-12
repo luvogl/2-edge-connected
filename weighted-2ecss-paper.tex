@@ -13,7 +13,7 @@
 \usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=green!40!black,urlcolor=blue!55!black,hypertexnames=false]{hyperref}
 \usepackage[capitalise,nameinlink,noabbrev]{cleveref}
 
-\hypersetup{pdftitle={Breaking the Factor of Two for Weighted 2-Edge-Connected Spanning Subgraphs}}
+\hypersetup{pdftitle={A Better-than-2 approximation for Weighted 2-Edge-Connected Spanning Subgraphs}}
 
 % ---------------------------------------------------------------------------
 % Theorem environments
@@ -47,10 +47,10 @@
 \newcommand{\price}{\widehat c}
 \newcommand{\eps}{\varepsilon}
 
-\title{Breaking the Factor of Two for Weighted\\
+\title{A Better-than-2 approximation for Weighted\\
        2-Edge-Connected Spanning Subgraphs}
 % TODO: authors and affiliations.
-\author{Anonymous Author(s)}
+\author{Lukas Vogl}
 \date{}
 
 % Status note carried over from the research draft (not typeset):
@@ -130,11 +130,9 @@ have unit cost.
 Over the last decade the factor~$2$ has been improved for several of these
 special cases: for TAP, first with bounded and eventually with arbitrary
 costs~\cite{Adj19,FGKS18,TZ21,TZ22}; for connectivity
-augmentation~\cite{BGJ20,CTZ21,TZ23}; for costs in $\{0,1\}$, where the free
-forest is arbitrary~\cite{GJT22}; and, in a companion paper, for instances whose
-positive costs have bounded ratio~\cite{Anon26b}. For general costs, however,
-factor~$2$ has remained the best known. In this paper we remove the remaining
-restriction.
+augmentation~\cite{BGJ20,CTZ21,TZ23}; and for costs in $\{0,1\}$, where the
+free forest is arbitrary~\cite{GJT22}. For general costs, however, factor~$2$
+has remained the best known.
 
 % ---------------------------------------------------------------------------
 \subsection{Our results}\label{sec:results}
@@ -226,10 +224,6 @@ the guarantee of \cref{thm:main} (\cref{sec:combine}).
   penalties grow by a factor $1+4L$ per price band over periods of $B$ bands
   (\cref{sec:ascend}). The degree of the polynomial bounding the running time
   is also very large. We have made no attempt to optimize either.
-\item \emph{Bounded costs.} If the ratio of positive costs is at most a
-  constant~$K$, the companion paper~\cite{Anon26b} obtains the much better
-  factor $2-10^{-17}K^{-6}$, also relative to an LP relaxation.
-  \Cref{thm:main} removes the dependence on~$K$.
 \end{itemize}
 
 % ---------------------------------------------------------------------------
@@ -269,14 +263,7 @@ below~$2$ for forest augmentation with unit link costs, that is, for $2$-ECSS
 with costs in $\{0,1\}$. We borrow from their work the idea of reading a
 spanning tree and a family of up-links off a packing of two arborescences. For
 the matching augmentation problem a $7/4$-approximation is
-known~\cite{CDGKN20}. The companion paper~\cite{Anon26b} beats factor~$2$ for
-weighted $2$-ECSS whenever the positive costs have bounded ratio. Its algorithm
-pays for a number of links proportional to the number of free paths \emph{by
-count}, and this is where the bounded ratio enters. The present paper takes a
-different route. It first reprices the instance until the fractional solution
-costs nearly as much as a minimum spanning tree (\cref{thm:reduce}), and then
-rounds such instances (\cref{thm:nearmst}). The second step builds on an
-earlier research note~\cite{Near26}.
+known~\cite{CDGKN20}.
 
 \paragraph{Techniques.}
 The relative greedy algorithm goes back to Zelikovsky~\cite{Zel96} and has been
@@ -495,13 +482,10 @@ contains the rank lemma and the local search, and \cref{sec:prices} the scans
 and the price analysis. \Cref{sec:ascend,sec:local,sec:bank,sec:frontier} prove
 the two estimates behind \cref{thm:nearmst}: the ascending procedure, its local
 constructions at large mergers, the purchase from complementary banks, and the
-cycle assembly. \Cref{sec:combine} proves \cref{thm:nearmst,thm:main}. Sections
-\ref{sec:ascend}--\ref{sec:frontier} and the thin-set price inequalities build on
-a research note on instances near the spanning tree bound~\cite{Near26}. All
-proofs are included here. For a short route through the paper, read
+cycle assembly. \Cref{sec:combine} proves \cref{thm:nearmst,thm:main}. For a
+short route through the paper, read
 \cref{prop:reduce}, then \cref{prop:ascend,prop:frontier}, and then
-\cref{sec:combine}. \Cref{app:check} reports a computer check of the rank lemma
-on small graphs, which is not part of the proof.
+\cref{sec:combine}.
 
 % ===========================================================================
 \section{Preliminaries}\label{sec:prelim}
@@ -2659,25 +2643,5 @@ Several questions remain.
 
 \bibliographystyle{alphaurl}
 \bibliography{weighted-2ecss-paper}
-
-\appendix
-
-% ===========================================================================
-\section{A finite check of the exchange lemma}\label{app:check}
-% ===========================================================================
-
-As a separate check of Lemma~\ref{lem:rank}, enumerate rooted packings on $K_4$, on $K_4$ with extra copies of two disjoint edges, and on $K_5$. Fix root zero, and take the duplicated pairs to be $\{0,3\}$ and $\{1,2\}$. For a pair of packings, restrict the degree equations and their common tight internal-set rows to the coordinates of the symmetric difference. The pair is adjacent precisely when this matrix has nullity one, because the other coordinates are fixed by their boxes on the minimal face. The ranks were evaluated by fraction-free elimination with exact integer checks. For each adjacent pair in both orders and each subset of the physical labels declared cheap, construct the bridges in the proof and test both inequalities.
-\[
-\begin{array}{lrrr}
-\toprule
- \text{Graph} & \text{Packings} & \text{Adjacent pairs} & \text{Ordered tests}\\
-\midrule
- K_4&20&72&9{,}216\\
- K_4\text{ with two extra labels}&128&1{,}030&527{,}360\\
- K_5&819&12{,}144&24{,}870{,}912\\
-\bottomrule
-\end{array}
-\]
-All $25{,}407{,}488$ tests passed. This check is confined to the exchange lemma and plays no role in the proof.
 
 \end{document}
