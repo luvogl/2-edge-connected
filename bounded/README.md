@@ -6,7 +6,7 @@ The comparator targets every numbered theorem, lemma, corollary, and claim in th
 
 ## Build the statements
 
-From the repository root, with Elan installed, run
+From `bounded/`, with Elan installed, run
 
 ```sh
 lake exe cache get

@@ -1,3 +1,6 @@
+# macOS
+.DS_Store
+
 # LaTeX build artifacts
 *.aux
 *.bbl
@@ -9,6 +12,3 @@
 *.synctex.gz
 *.toc
 *.pdf
-
-# Lake build and dependency cache
-/.lake/
