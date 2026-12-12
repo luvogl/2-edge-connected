@@ -49,8 +49,7 @@
 
 \title{A Better-than-2 approximation for Weighted\\
        2-Edge-Connected Spanning Subgraphs}
-% TODO: authors and affiliations.
-\author{Lukas Vogl}
+
 \date{}
 
 % Status note carried over from the research draft (not typeset):
@@ -214,8 +213,9 @@ the guarantee of \cref{thm:main} (\cref{sec:combine}).
 \item \emph{The relaxation.} $P_\diamond$ consists of the cut relaxation with
   unit boxes and three families of inequalities that are valid for all integral
   solutions: the thin-set price inequalities~\eqref{eq:thin}; terminal
-  rows~\eqref{eq:M}, which arise from ordinary rows by multipliers that are
-  multiples of a quarter followed by rounding (\cref{lem:encoding}); and price
+  rows~\eqref{eq:M}, which are Chv\'atal--Gomory cuts~\cite{Gom58,Chv73} of
+  the ordinary rows with multipliers that are multiples of~$\frac14$
+  (\cref{lem:encoding}); and price
   inequalities~\eqref{eq:H}, which compare a computed solution with every
   integral solution. The last two families are generated for every admissible
   price vector. \Cref{thm:main} therefore bounds the integrality gap of
@@ -469,8 +469,9 @@ $4/5$ in the current band (\cref{lem:leaves}). We match the terminal positions
 of the children (\cref{lem:terminal}). A gadget reduces the problem to Edmonds'
 matching polytope with errors on odd sets (\cref{lem:odd-loss}), and every odd
 set whose error is too large exhibits a violated \emph{terminal
-row}~\eqref{eq:M}. These rows are Chv\'atal--Gomory-type inequalities whose
-validity rests on the integral penalties certified by the invariant
+row}~\eqref{eq:M}. These rows are Chv\'atal--Gomory cuts of the ordinary
+rows with multipliers that are multiples of~$\frac14$, and their validity rests
+on the integral penalties certified by the invariant
 (\cref{lem:M-valid,lem:encoding}). The matching joins the children into cycles
 and few open chains. A cycle of $r\ge3$ children is bought with $r+2$ edges
 instead of $2r$, and the open chains are completed with sparse certificates
@@ -1577,7 +1578,8 @@ The resulting histories have polynomial length, and the rows \eqref{eq:M} have
 polynomial encoding length. Each individual demand can be certified with
 half-integral multipliers on ordinary rows, and each row \eqref{eq:M} arises
 from ordinary rows with multipliers that are multiples of a quarter by rounding
-the right side.
+the right side. In particular, every row~\eqref{eq:M} is a Chv\'atal--Gomory
+cut~\cite{Gom58,Chv73} of the ordinary rows.
 \end{lemma}
 
 \begin{proof}
@@ -1762,6 +1764,10 @@ Summing the demands and subtracting the contribution of $J$ bounds twice the
 left hand side below by $b(U)-|J|$. Integrality then gives the displayed
 inequality.
 \end{proof}
+
+Rows~\eqref{eq:M} are the odd-set (blossom) inequalities for simple
+$b$-edge covers on~$A$~\cite{EJ70,Sch03}, with each degree constraint
+softened by its penalty~$r_v$.
 
 \begin{lemma}[Terminal matching]\label{lem:terminal}
 Set $P=\sum_v(d_v-b_v)_+$ and $R=\sum_v r_v(x)$.
