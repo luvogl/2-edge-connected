@@ -1,0 +1,2683 @@
+\documentclass[11pt]{article}
+
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=green!40!black,urlcolor=blue!55!black,hypertexnames=false]{hyperref}
+\usepackage[capitalise,nameinlink,noabbrev]{cleveref}
+
+\hypersetup{pdftitle={Breaking the Factor of Two for Weighted 2-Edge-Connected Spanning Subgraphs}}
+
+% ---------------------------------------------------------------------------
+% Theorem environments
+% ---------------------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{claim}[theorem]{Claim}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\crefname{algorithm}{Algorithm}{Algorithms}
+\numberwithin{equation}{section}
+\allowdisplaybreaks[2]
+
+% ---------------------------------------------------------------------------
+% Macros (as in the research draft weighted-2ecss-full-proof.tex)
+% ---------------------------------------------------------------------------
+\newcommand{\E}{\mathbb E}
+\newcommand{\OPT}{\mathrm{OPT}}
+\newcommand{\drop}{\operatorname{Drop}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\rk}{\operatorname{rk}}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\cQ}{\mathcal Q}
+\newcommand{\cJ}{\mathcal J}
+\newcommand{\price}{\widehat c}
+\newcommand{\eps}{\varepsilon}
+
+\title{Breaking the Factor of Two for Weighted\\
+       2-Edge-Connected Spanning Subgraphs}
+% TODO: authors and affiliations.
+\author{Anonymous Author(s)}
+\date{}
+
+% Status note carried over from the research draft (not typeset):
+%   "This is a proposed proof for review. The improvement is extremely small
+%    and the polynomial degrees are very large."
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+In the weighted $2$-edge-connected spanning subgraph problem ($2$-ECSS) we are
+given an undirected multigraph with nonnegative edge costs, and we seek a
+cheapest spanning subgraph that remains connected after the deletion of any
+single edge. Edges of cost zero model an existing network. Hence the problem is
+equivalent to weighted forest augmentation, and it contains weighted tree
+augmentation and matching augmentation as special cases. A factor of~$2$
+follows from packing two arborescences or from iterative rounding. It has been
+improved for several special cases, but to the best of our knowledge not for
+general costs.
+
+We give a deterministic polynomial-time algorithm that returns a solution of
+cost at most $(2-\eps)$ times the optimum of a strengthened cut relaxation,
+where $\eps>0$ is an absolute constant. Neither the number of distinct costs nor
+the ratio between positive costs is restricted. The constant $\eps$ is extremely
+small, and we have not tried to optimize it.
+
+The proof has two parts, both working at a fixed fractional solution $x$ of
+cost~$z$. The first part either finds a cheap spanning tree inside a packing of
+two arborescences, which relative greedy tree augmentation turns into a saving,
+or it raises the costs to prices $\widehat c\ge c$ under which every spanning
+tree costs more than $(1-h)z$ while $x$ still costs at most $(1+2h)z$. Its main
+tool is a local search over adjacent arborescence packings, controlled by a
+single bound on the graphic rank lost in all adjacent exchanges simultaneously.
+The second part rounds such near-spanning-tree instances. An ascending procedure
+over geometric price bands saves at large component mergers through a matching
+of path terminals, and a dynamic program over the component hierarchy assembles
+cycles when large mergers are rare. Every failure of the rounding exhibits a
+violated valid inequality, so the algorithm runs as a round-or-separate scheme
+within the ellipsoid method.
+\end{abstract}
+
+\thispagestyle{empty}
+\newpage
+{\small\setcounter{tocdepth}{2}\tableofcontents}
+\thispagestyle{empty}
+\newpage
+\setcounter{page}{1}
+
+% ===========================================================================
+\section{Introduction}\label{sec:intro}
+% ===========================================================================
+
+Designing a cheap network that survives the failure of a single link is one of
+the most basic problems in survivable network design. In the \emph{weighted
+$2$-edge-connected spanning subgraph problem} ($2$-ECSS) we are given a feasible
+undirected multigraph $G=(V,E)$ with nonnegative rational costs~$c$, and we seek
+a minimum-cost connected spanning subgraph that remains connected after the
+deletion of any single edge. Equivalently, every nonempty proper cut must
+contain at least two purchased edges. Every physical edge may be purchased
+once, and parallel edges are distinct objects. A $2$-approximation follows from
+a minimum-cost pair of arc-disjoint arborescences~\cite{Edm73,KV94}, and Jain's
+iterative rounding~\cite{Jai01} gives factor~$2$ relative to the cut relaxation
+for the more general survivable network design problem.
+
+Edges of cost zero model parts of the network that are already installed, and
+they make the problem considerably richer. After buying them and contracting
+their bridgeless blocks, the remaining zero-cost edges form a forest, the
+\emph{free forest}, and the task is to augment it by a cheapest set of
+positive-cost edges to a $2$-edge-connected graph. Thus weighted $2$-ECSS is
+equivalent to the weighted \emph{forest augmentation problem}. The tree
+augmentation problem (TAP) is the special case in which the free forest is a
+spanning tree, and the matching augmentation problem~\cite{CDGKN20} is the
+special case in which the zero-cost edges form a matching and all other edges
+have unit cost.
+
+Over the last decade the factor~$2$ has been improved for several of these
+special cases: for TAP, first with bounded and eventually with arbitrary
+costs~\cite{Adj19,FGKS18,TZ21,TZ22}; for connectivity
+augmentation~\cite{BGJ20,CTZ21,TZ23}; for costs in $\{0,1\}$, where the free
+forest is arbitrary~\cite{GJT22}; and, in a companion paper, for instances whose
+positive costs have bounded ratio~\cite{Anon26b}. For general costs, however,
+factor~$2$ has remained the best known. In this paper we remove the remaining
+restriction.
+
+% ---------------------------------------------------------------------------
+\subsection{Our results}\label{sec:results}
+% ---------------------------------------------------------------------------
+
+We prove that the factor~$2$ can be beaten for arbitrary nonnegative costs. The
+guarantee is relative to a relaxation $P_\diamond$ that strengthens the cut
+relaxation by three families of valid inequalities (\cref{def:Pdiamond}). We
+write $z_\diamond$ for its optimum.
+
+\begin{theorem}[Main theorem]\label{thm:main}
+There is an absolute constant $\eps>0$ and a deterministic polynomial-time
+algorithm that, given a feasible instance of weighted $2$-ECSS with nonnegative
+rational costs~$c$, returns a feasible subgraph $H$ with
+\[
+  c(H)\le (2-\eps)z_\diamond\le (2-\eps)\OPT .
+\]
+With $\kappa$ from \eqref{eq:constants}, one choice is
+\[
+  \eps=\frac{\kappa^6}{10^{12}m^4},\qquad m=\left\lceil\log_2(250/\kappa^3)\right\rceil .
+\]
+Both the number of distinct costs and the ratio of positive costs are
+unrestricted.
+\end{theorem}
+
+The algorithm has two parts, which we state separately. Call a price vector $d$
+\emph{admissible} if it keeps every zero cost and replaces each positive cost
+$c_e$ by some cost of the input that is at least~$c_e$. Write $M(d)$ for the
+cost of a minimum spanning tree (MST) under prices~$d$. A fractional solution
+$x$ of the cut relaxation, which we call an \emph{ordinary guide}, always
+satisfies $M(d)\le d^\top x$ (\cref{lem:mstbound}). The first part makes this
+inequality nearly tight without changing the fractional solution.
+
+\begin{theorem}[Repricing at a fixed fractional solution]\label{thm:reduce}
+Let $0<h\le1/100$ be a fixed rational, and put
+$m_h=\lceil\log_2(250/h^3)\rceil$ and $\eps_h=h^6/(10^{12}m_h^4)$. There is a
+deterministic polynomial-time algorithm that, given an ordinary guide $x$ of
+cost $z=c^\top x>0$, returns one of the following:
+\begin{enumerate}[label=(\alph*)]
+\item a feasible solution of cost at most $(2-\eps_h)z$;
+\item a thin-set price inequality~\eqref{eq:thin} violated by $x$; or
+\item admissible prices $\price\ge c$ with $M(\price)>(1-h)z$ and
+  $\price^\top x\le(1+2h)z$.
+\end{enumerate}
+\end{theorem}
+
+The second part rounds at prices for which the spanning tree bound is nearly
+tight. Let $\rho$ be the constant from~\eqref{eq:constants}.
+
+\begin{theorem}[Rounding near the spanning tree bound]\label{thm:nearmst}
+Let $g=10^{-35}$ and $C_*=10^{75}/\rho$. There is a deterministic
+polynomial-time algorithm that, given an ordinary guide $x$ and admissible
+prices~$d$, either returns an inequality from the definition of $P_\diamond$ that
+is violated by $x$, or returns a feasible subgraph $H$ with
+\begin{equation}\tag{P}\label{eq:P}
+ d(H)\le (2-g)d^\top x+C_*\bigl(d^\top x-M(d)\bigr).
+\end{equation}
+\end{theorem}
+
+\Cref{thm:main} follows by combining the two parts at the \emph{same}
+fractional solution. Apply \cref{thm:reduce} with $h=\kappa$, and in case~(c)
+apply \cref{thm:nearmst} with $d=\price$. Since $c\le\price$ and $C_*\kappa=10^{-37}$
+is tiny compared with~$g$,
+\[
+ c(H)\le\price(H)\le(2-g)(1+2h)z+3C_*hz\le(2-g/2)z .
+\]
+No comparison between the cost of the unknown optimum at the old and at the new
+prices is needed. The inequalities that \cref{thm:nearmst} may separate are
+generated for every admissible price vector, but they constrain the original
+vector of physical labels, and they are valid for every integral solution
+regardless of its cost under~$d$. Every failure therefore yields a separating
+hyperplane for $P_\diamond$, and the ellipsoid method converts the rounding into
+the guarantee of \cref{thm:main} (\cref{sec:combine}).
+
+\paragraph{Remarks.}
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \emph{The relaxation.} $P_\diamond$ consists of the cut relaxation with
+  unit boxes and three families of inequalities that are valid for all integral
+  solutions: the thin-set price inequalities~\eqref{eq:thin}; terminal
+  rows~\eqref{eq:M}, which arise from ordinary rows by multipliers that are
+  multiples of a quarter followed by rounding (\cref{lem:encoding}); and price
+  inequalities~\eqref{eq:H}, which compare a computed solution with every
+  integral solution. The last two families are generated for every admissible
+  price vector. \Cref{thm:main} therefore bounds the integrality gap of
+  $P_\diamond$ by $2-\eps$. It gives no corresponding bound for the cut
+  relaxation alone, or for its $\{0,\frac12\}$-Chv\'atal--Gomory closure.
+\item \emph{Constants.} The margin $\eps$ is astronomically small; it is below
+  $10^{-10^{172}}$, mainly because the analysis of the ascending procedure lets
+  penalties grow by a factor $1+4L$ per price band over periods of $B$ bands
+  (\cref{sec:ascend}). The degree of the polynomial bounding the running time
+  is also very large. We have made no attempt to optimize either.
+\item \emph{Bounded costs.} If the ratio of positive costs is at most a
+  constant~$K$, the companion paper~\cite{Anon26b} obtains the much better
+  factor $2-10^{-17}K^{-6}$, also relative to an LP relaxation.
+  \Cref{thm:main} removes the dependence on~$K$.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\subsection{Related work}\label{sec:related}
+% ---------------------------------------------------------------------------
+
+\paragraph{$2$-ECSS and survivable network design.}
+Weighted $2$-ECSS is NP-hard, since it contains the Hamiltonian cycle problem.
+The factor~$2$ from arborescence packings~\cite{Edm73,KV94} and from iterative
+rounding~\cite{Jai01} has been the best known for general costs. For unit costs
+there has been steady progress, from $3/2$~\cite{KV94} to $4/3$~\cite{SV14} and
+$118/89$~\cite{GGJ23}, with further improvements since then
+(e.g.,~\cite{KN23}). Our rounding in \cref{sec:frontier} uses the iterative
+rounding theorem of Fleischer, Jain and Williamson~\cite{FJW06} for
+vertex-connectivity requirements at most two.
+
+\paragraph{Tree and connectivity augmentation.}
+Frederickson and J\'aJ\'a~\cite{FJ81} gave a $2$-approximation for weighted
+TAP. For unit costs, a long line of work~\cite{Nag03,EFKN09,KN16,GKZ18,CTZ21}
+gave factors well below~$2$. The cut relaxation for TAP has integrality gap at
+least $3/2$~\cite{CKKK08}. For weighted TAP, Adjiashvili~\cite{Adj19} gave the
+first factor below~$2$ for bounded costs, and Fiorini, Gro\ss, K\"onemann and
+Sanit\`a~\cite{FGKS18} improved this to $3/2+\eps$ using
+$\{0,\frac12\}$-Chv\'atal--Gomory cuts~\cite{Chv73,CF96}. Traub and Zenklusen
+removed the boundedness assumption, first with factor
+$1+\ln2+\eps$~\cite{TZ21} and then with $1.5+\eps$~\cite{TZ22}. We use two
+ingredients of~\cite{TZ21}: the relative greedy algorithm over thin sets and its
+decomposition theorem. The latter lets us certify the progress of the greedy
+algorithm against the fractional solution rather than against an optimal
+augmentation. For connectivity augmentation, factor~$2$ was first broken by
+Byrka, Grandoni and Jabal Ameli~\cite{BGJ20}, with subsequent
+improvements~\cite{CTZ21} and an extension to weighted instances~\cite{TZ23}.
+
+\paragraph{Forest and matching augmentation.}
+Grandoni, Jabal Ameli and Traub~\cite{GJT22} gave the first approximation
+below~$2$ for forest augmentation with unit link costs, that is, for $2$-ECSS
+with costs in $\{0,1\}$. We borrow from their work the idea of reading a
+spanning tree and a family of up-links off a packing of two arborescences. For
+the matching augmentation problem a $7/4$-approximation is
+known~\cite{CDGKN20}. The companion paper~\cite{Anon26b} beats factor~$2$ for
+weighted $2$-ECSS whenever the positive costs have bounded ratio. Its algorithm
+pays for a number of links proportional to the number of free paths \emph{by
+count}, and this is where the bounded ratio enters. The present paper takes a
+different route. It first reprices the instance until the fractional solution
+costs nearly as much as a minimum spanning tree (\cref{thm:reduce}), and then
+rounds such instances (\cref{thm:nearmst}). The second step builds on an
+earlier research note~\cite{Near26}.
+
+\paragraph{Techniques.}
+The relative greedy algorithm goes back to Zelikovsky~\cite{Zel96} and has been
+used for tree augmentation by Cohen and Nutov~\cite{CN13} and by Traub and
+Zenklusen~\cite{TZ21}. Packings of two arborescences are the common bases of a
+union of two graphic matroids and a partition
+matroid~\cite{Edm73,BF10,Sch03}, and our local search moves between adjacent
+vertices of the corresponding common-base polytope. The terminal matching in
+\cref{sec:local} relies on Edmonds' matching polytope~\cite{Edm65} and on
+minimum $T$-cuts~\cite{Sch03}. We do not solve our relaxation explicitly.
+Instead we use the rounding algorithm as a separation oracle inside the
+ellipsoid method~\cite{GLS88}, in the spirit of the round-or-cut
+framework~\cite{CFLP00}.
+
+% ===========================================================================
+\section{Technical overview}\label{sec:overview}
+% ===========================================================================
+
+We describe the main ideas informally. Precise statements follow in
+\cref{sec:prelim,sec:setup,sec:exchange,sec:prices,sec:ascend,sec:local,sec:bank,sec:frontier,sec:combine}.
+After a standard normalization (\cref{lem:normalize}) the free edges form a
+forest. Fix an ordinary guide~$x$, that is, a solution of the cut relaxation
+with unit boxes in which every free edge has value one, and let
+$z=c^\top x>0$.
+
+\paragraph{Two baselines.}
+Bidirect every edge and fix a root. A \emph{packing} is the union of two
+arc-disjoint spanning out-arborescences with this root, and its undirected
+projection is $2$-edge-connected. The capacities $x_e$ on both orientations of
+each edge dominate a convex combination of packings, computable in polynomial
+time, of expected cost at most $2z$ (\cref{lem:packing}). This gives the
+factor~$2$. A second baseline, due to~\cite{GJT22} in the unit-cost case, reads
+a packing $D$ differently. Let $T$ be a spanning tree contained in $D$ together
+with a set $R$ of extra edges. Then the arcs of $D$ outside $T$ provide up-links
+that cover~$T$, at total cost at most $c(D)+c(R)-c(T)$. We cover $T$ more cheaply
+by the relative greedy algorithm over thin sets of Traub and
+Zenklusen~\cite{TZ21}, with these up-links as the reference solution. Instead of
+comparing with an optimal cover of~$T$, we compare with~$x$ through the
+\emph{thin-set price inequalities}
+\[
+ c^\top x\ \ge\ (1-\alpha)\,c(U)\,b_T(U),
+\]
+where $b_T(U)$ is the best ratio between the price of a thin set and the price
+of the reference up-links in $U$ that it makes redundant. They are valid for
+integral solutions by the decomposition theorem of~\cite{TZ21}
+(\cref{lem:thinvalid}). If one of them fails at~$x$, it is returned as a
+separating hyperplane. Otherwise each greedy step pays at most
+$z/((1-\alpha)w)$ per unit of reference price removed, where $w$ is the
+remaining reference price. This yields the \emph{cheap tree test}
+(\cref{lem:cheap}). If $c(T)\le(1-u)z$ and $c(D)+c(R)\le(2+u^2/100)z$ for some
+$u\le1/2$ that is not too small, we find a solution of cost at most
+$(2-u^2/100)z$ or a violated inequality.
+
+\paragraph{The obstacle and the plan.}
+The cheap tree test fails when every spanning tree available in a cheap packing,
+together with cheap extra edges, costs nearly~$z$. This does not mean that the
+instance is close to the spanning tree bound. The MST cost $M(c)$ may be much
+smaller than~$z$, but adding a whole cheap spanning tree to a packing costs too
+much for the test. The rounding of \cref{thm:nearmst}, on the other hand, can
+only exploit prices~$d$ for which $d^\top x-M(d)$ is small. We therefore raise
+the prices. We choose a reference packing $D$ and a cheap set $R$ of extra
+edges, let $T$ be an MST of $\pi D\cup R$, and price every edge $e$ at
+$\price_e=\max(c_e,b_e)$, where $b_e$ is the largest cost on the path of $T$
+between the ends of~$e$. Then $T$ is an MST at the new prices, so
+$M(\price)=c(T)>(1-h)z$ unless the cheap tree test succeeds. The difficulty is
+to show that $\price^\top x\le(1+2h)z$, that is, that $x$ places little mass on
+edges whose price increases a lot. This requires a reference packing whose
+components below every price threshold resemble those of the packings that
+$x$ dominates.
+
+\paragraph{Local search over packings.}
+Let $m_D$ denote the MST cost within~$\pi D$. Starting from a cheapest packing,
+we perform local search on the potential $\Phi(D)=c(D)+\nu m_D$, moving to a
+neighbor of~$D$ on the packing polytope whenever this decreases $\Phi$
+noticeably. For each packing $Y$ in the support of the distribution, the
+difference $\one_Y-\one_D$ is a nonnegative combination of edge directions
+toward neighbors~$N_i$ with total coefficient at most $|Y\setminus D|$
+(\cref{lem:directions}). The effect on the MST is measured by two Kruskal
+integrals,
+\[
+ G(D,Y)=m_D-m_{D\cup Y},\qquad J(D,Y)=m_Y-m_{D\cup Y},
+\]
+the gain that $Y$ offers to the MST of $D$ and the gain in the other direction.
+The decomposition captures all of the gain, $\sum_i\theta_iG(D,N_i)\ge G(D,Y)$.
+The crucial point is the other direction. Our key structural lemma
+(\cref{lem:rank}) shows that for every packing $D$ and every threshold $w$, a
+\emph{single} set $K_w\subseteq D_w$ of at most $\Delta_D(w)=2\rk(D_w)-|D_w|$
+arcs controls the rank lost in \emph{all} adjacent exchanges:
+\[
+ \rk(D_w\cup N_w)-\rk(N_w)\le|K_w\setminus N|\qquad\text{for every neighbor $N$ of $D$}.
+\]
+The defect $\Delta_D$ integrates to $c(D)-2m_D$, the amount by which $D$ exceeds
+two copies of its MST. Each arc of $K_w$ is removed with total weight at most
+one in the decomposition, so $\sum_i\theta_iJ(D,N_i)\le c(D)-2m_D$
+(\cref{lem:twoest}). The proof of the rank lemma groups the arcs of $D$ by the
+smallest tight set of the two-forest inequalities that spans them. It shows that
+an adjacent packing removes at most one arc of each group, and it collects the
+bridges of each group after contracting the earlier groups. At a local optimum
+$D$ whose cost exceeds $(2-\eps)z$ and whose MST cost exceeds $(1-a)z$, averaging
+over $Y$ shows that the whole distribution of packings has nearly the same
+low-price components as~$D$, in an integrated sense: $\E\,G(D,Y)\le5az$, and
+similar bounds hold for $J$ and for the defects of~$Y$ (\cref{lem:mean}).
+
+\paragraph{Scans and lifted prices.}
+The integrated comparison lets us choose the extra edges~$R$. At threshold~$w$,
+call a component of $D_w$ \emph{touched} if an arc of $Y_w$ leaves it, and
+\emph{bad} if this happens with probability more than a parameter~$\gamma$. The
+number of touched components is at most twice the integrand of $G(D,Y)$, so the
+bad components have small integral (\cref{lem:bad}). We then run $m+1$ greedy
+\emph{scans}. A scan with ratio $r$ processes the eligible edges in increasing
+order of $(1+r)p$, where $p$ is the cost, and retains an edge if its ends are
+not yet connected by arcs of $D$ of cost at most $(1+r)p$ together with the
+edges retained so far. The retained edges active at any threshold form a forest
+modulo the components of~$D_w$ (\cref{lem:scan}), which bounds their cost. One
+scan with the large ratio $r_m\approx250/h^2$ caps every price increase at a
+factor $1+r_m$, at negligible cost. Scans with ratios $r_j=2^jh$, $j<m$, use only
+edges between bad components. Altogether $c(R)<0.007h^2z$ (\cref{lem:scans}).
+The heart of the price analysis is \cref{lem:exception}. The edges whose
+bottleneck exceeds $1+r_j$ times their cost carry fractional cost at most
+$(4.04\theta+88a+49r_ja)z/r_j$. Its proof marks the finer components below a
+good touched component, counts the arcs of $Y$ entering the marked region using
+indegree two, and transfers the bound from the arc marginals of $Y$ back to~$x$,
+using that every packing costs more than $(2-\eps)z$. Summing over the geometric
+scales gives $\price^\top x\le(1+2h)z$ (\cref{prop:reduce}), which proves
+\cref{thm:reduce}. The number $m$ of scales depends only on~$h$, not on the
+spread of the input costs.
+
+\paragraph{Rounding near the spanning tree bound.}
+For \cref{thm:nearmst}, the bound~\eqref{eq:P} is only of interest when
+$d^\top x-M(d)$ is tiny compared with $z=d^\top x$. We round the prices up to
+consecutive bands $(b_i/q,b_i]$ with $q=1+10^{-40}$ and process the bands in
+increasing order. At each band the components of the free and earlier edges
+merge. A merger of $r$ components in band~$i$ has weight $b_i(r-1)$, and the
+total weight $W$ is the MST price at the band prices. The \emph{excess}
+$D=\sum_ib_id_i$, where $d_i$ is the mass of $x$ at or above band~$i$ minus the
+number of edges needed to connect the components at that point, measures how
+far $x$ is from the spanning tree bound. Averaging over shifts of the grid and
+then trying all breakpoints gives $D\le10^{41}(z-M(d))$ (\cref{lem:grid}).
+Buying about $2(r-1)$ edges at every merger, as in doubling a tree, costs
+about~$2W$. To beat~$2$ we must save a constant fraction at mergers that carry a
+constant fraction of~$W$. We call a merger \emph{large} if it joins more than
+$L=10^{30}$ components, and \emph{small} otherwise.
+
+\paragraph{Large mergers: the ascending procedure.}
+\Cref{prop:ascend} achieves price $2W-\frac\beta3W_L$ up to the error terms
+$10^{-58}z+10^{33}D/\rho$, where $W_L$ is the weight of large mergers. The
+procedure maintains a purchased graph with the components of the processed
+prefix, and it keeps unpurchased internal edges in a reserve. Its key
+invariant~\eqref{eq:asc-cert} concerns every cut whose only purchased crossing
+is an unmarked bridge. The unprocessed and reserve mass across the cut, plus an
+affine penalty, is at least one for every integral solution, and the penalty is
+tiny at~$x$. Penalties are sums of coordinates and of cut slacks $y(\delta v)-2$.
+They are built from shift certificates (\cref{lem:shift}) and from bounds on
+the mass between pairs of components. The penalty bound may grow by a factor
+$1+4L$ per band, so we work in periods of $B$ bands and restore the invariant at
+resets using stored lists of edges (\cref{lem:reset}). A final repair scales the
+reserve by $1/s$ and applies factor-two rounding to the remaining bridges, at
+price at most $2D/s$.
+
+At a large merger whose children have small slack, most children are paths in
+the working forest, and each end of such a path receives exterior mass at least
+$4/5$ in the current band (\cref{lem:leaves}). We match the terminal positions
+of the children (\cref{lem:terminal}). A gadget reduces the problem to Edmonds'
+matching polytope with errors on odd sets (\cref{lem:odd-loss}), and every odd
+set whose error is too large exhibits a violated \emph{terminal
+row}~\eqref{eq:M}. These rows are Chv\'atal--Gomory-type inequalities whose
+validity rests on the integral penalties certified by the invariant
+(\cref{lem:M-valid,lem:encoding}). The matching joins the children into cycles
+and few open chains. A cycle of $r\ge3$ children is bought with $r+2$ edges
+instead of $2r$, and the open chains are completed with sparse certificates
+(\cref{lem:mixed}) and an interval argument for long edges (\cref{lem:long}).
+Two-cycles do not save anything. When most of the matched mass lies on pairs
+of children with complementary choices, \cref{lem:bank} finds long cycles or a
+decomposition into paths whose protection saves a constant fraction. A saving
+merger leaves deferred edges of small mass behind, which shows up as an
+additive term~$t$ in the penalties further up the hierarchy. Saving is used only
+on one color class of a two-coloring of an auxiliary forest of large mergers,
+which carries at least half of the large weight. This ensures that such a
+\emph{flag} reaches an ordinary merger, where its effect is erased.
+
+\paragraph{Few large mergers: cycle assembly.}
+If $W_L<10^{-20}z$, we instead use \cref{prop:frontier}. Fix an optimal solution
+$u$ of the cut relaxation at prices~$d$. Bottom-up over the hierarchy of
+components, we compute for each cluster $C$ with $u(\delta C)\le2.01$ and each
+choice of two exits a cheap purchase inside $C$ that becomes bridgeless after
+adding one virtual edge between the exits. At a cluster of arity at most $L$ we
+enumerate cycles through the children, which pays for each cycle only once.
+Otherwise we select a \emph{frontier} of descendant clusters by a dynamic
+program (\cref{lem:frontierlocal}). Candidate members whose removal nearly
+disconnects $C$ are \emph{deficient}. They admit a linear order in which every
+edge bypasses a consecutive set of them, and the frontier is optimized over this
+order. The quotient on the frontier is rounded with the set-pair relaxation and
+the iterative rounding of~\cite{FJW06}. Comparing with an arbitrary integral
+solution $y$ shows
+\[
+ d(H)\le d^\top y+10^4W_L+2\lambda\bigl(d^\top y-W\bigr).
+\]
+This inequality~\eqref{eq:H} is linear in $y$. It therefore either holds at
+$y=x$ or is a violated valid inequality. When large mergers are rare, the bound
+is close to $d^\top x$ itself, up to a multiple of the excess.
+
+\paragraph{Putting things together.}
+\Cref{thm:nearmst} follows from \cref{prop:ascend,prop:frontier}, depending on
+whether $W_L\ge10^{-20}z$. Combined with \cref{thm:reduce} as explained after
+\cref{thm:nearmst}, every query point $x$ yields either a solution of cost at
+most $(2-\eps)c^\top x$ or a violated inequality of $P_\diamond$
+(\cref{lem:oracle}). We use this as a separation oracle in the ellipsoid method
+and search for the smallest feasible budget by bisection (\cref{sec:combine}).
+
+\paragraph{Organization.}
+\Cref{sec:prelim} fixes notation, normalizes the instance and lists the
+constants. \Cref{sec:setup} introduces packings, the thin-set price
+inequalities, the cheap tree test and the relaxation~$P_\diamond$.
+\Cref{sec:exchange,sec:prices} prove \cref{thm:reduce}: \cref{sec:exchange}
+contains the rank lemma and the local search, and \cref{sec:prices} the scans
+and the price analysis. \Cref{sec:ascend,sec:local,sec:bank,sec:frontier} prove
+the two estimates behind \cref{thm:nearmst}: the ascending procedure, its local
+constructions at large mergers, the purchase from complementary banks, and the
+cycle assembly. \Cref{sec:combine} proves \cref{thm:nearmst,thm:main}. Sections
+\ref{sec:ascend}--\ref{sec:frontier} and the thin-set price inequalities build on
+a research note on instances near the spanning tree bound~\cite{Near26}. All
+proofs are included here. For a short route through the paper, read
+\cref{prop:reduce}, then \cref{prop:ascend,prop:frontier}, and then
+\cref{sec:combine}. \Cref{app:check} reports a computer check of the rank lemma
+on small graphs, which is not part of the proof.
+
+% ===========================================================================
+\section{Preliminaries}\label{sec:prelim}
+% ===========================================================================
+
+\paragraph{Instances.}
+An instance consists of a feasible undirected multigraph $G=(V,E)$ and
+nonnegative rational costs $c$. Every physical edge may be purchased once.
+Parallel edges have distinct labels, and we also call the edges labels. A label
+of cost zero is \emph{free}. A set $H\subseteq E$ is \emph{feasible} if $(V,H)$ is
+connected and remains connected after the deletion of any single edge.
+Equivalently, every nonempty proper cut contains at least two purchased labels.
+We write $\OPT$ for the optimum. This model includes augmenting a free forest
+with arbitrarily priced links.
+
+\paragraph{Notation.}
+Write $\delta S$ for the physical labels with exactly one end in $S$. We use $x(F)=\sum_{e\in F}x_e$ and $c(F)=\sum_{e\in F}c_e$. On an arc set the cost counts each direction present. Components include isolated vertices. A bridgeless block is a component left after deleting bridges. A shore is one side of a cut. A guide is a fractional vector indexed by the physical labels.
+
+\subsection{The cut relaxation and normalization}\label{sec:cutlp}
+
+\begin{definition}[Ordinary guides]\label{def:ordinary}
+An \emph{ordinary guide} is a vector $x$ indexed by the physical labels that
+satisfies
+\[
+  0\le x_e\le1,\quad x_e=1\ \ (c_e=0),\qquad
+  x(\delta S)\ge2\quad(\varnothing\ne S\subsetneq V).
+\]
+We write $z=c^\top x$ for its cost and $z_0$ for the least cost of an ordinary
+guide.
+\end{definition}
+
+Ordinary separation uses minimum cuts.
+
+\begin{lemma}[Normalization]\label{lem:normalize}
+Install every free label. Contract the bridgeless blocks of the free graph and
+discard loops, keeping the identities of all other labels. This preserves the
+integral optimum, the ordinary optimum $z_0$ and the MST cost. A solution lifts
+by restoring all free edges. On the quotient the free edges form a forest.
+\end{lemma}
+
+\begin{proof}
+Any cut splitting a block already has two installed crossings. All other cuts
+lift from the quotient.
+\end{proof}
+
+Feasibility can be tested on the full host, and the case of one vertex is
+immediate. From now on we work on the quotient and write $n=|V|\ge2$. If
+$z_0=0$ the installed edges suffice, so assume $z_0>0$. For any nonnegative
+prices $d$, write $M(d)$ for the MST cost.
+
+\begin{lemma}[Spanning tree bound]\label{lem:mstbound}
+Every ordinary guide $x$ and all nonnegative prices $d$ satisfy
+$M(d)\le d^\top x$.
+\end{lemma}
+
+\begin{proof}
+At every threshold $w$, the crossing mass between components formed by edges of
+price at most $w$ is at least the number of components minus one by summing
+component cuts. Integration yields $M(d)\le d^\top x$.
+\end{proof}
+
+\subsection{Constants and parameters}\label{sec:constants}
+We use the following absolute constants, kept explicit to show the losses in the reduction.
+\begin{equation}\label{eq:constants}
+\begin{gathered}
+ q=1+10^{-40},\quad L=10^{30},\quad B=10^{170},\quad A=(1+4L)^B,\\
+ t=10^{-50}/A,\qquad s=\rho=10^{-55}t/A,\qquad \beta=10^{-14},\\
+ g=10^{-35},\qquad C_*=10^{75}/\rho,\qquad
+ \kappa=10^{-112}\rho,\qquad C_*\kappa=10^{-37}.
+\end{gathered}
+\end{equation}
+For the reduction use $h=\kappa$. Its estimates work for any fixed rational $0<h\le1/100$ until we combine the bounds. Put
+\begin{equation}\label{eq:params}
+\begin{gathered}
+ m=\min\{j\in\mathbb Z_{\ge0}:2^j h\ge 250/h^2\},\qquad
+ r_j=2^j h\quad(0\le j\le m),\qquad \theta=\frac{h}{10m},\\
+ a=\frac{h^3}{10^5m^2},\qquad \nu=\frac{a}{100},\qquad
+ \alpha=\frac a8,\qquad
+ \eps=\nu a=\frac{h^6}{10^{12}m^4}.
+\end{gathered}
+\end{equation}
+In particular $250/h^2\le r_m<500/h^2$. The index $m$ depends only on the desired tolerance, independently of the input prices.
+
+\paragraph{Conventions.}
+The constants in \eqref{eq:constants} are global. The parameters in
+\eqref{eq:params} are used in \cref{sec:setup,sec:exchange,sec:prices}.
+\Cref{sec:ascend,sec:local,sec:bank,sec:frontier} work at a single admissible
+price vector and reuse several letters with a local meaning. For example, in
+\cref{sec:ascend} the letter $m$ denotes the last price band, $D$ the excess of
+the grid and $a$ the current penalty bound, and in \cref{sec:frontier} the
+letter $D$ denotes the exterior of a cluster. Inside individual proofs of
+\cref{sec:local,sec:bank}, letters such as $c$, $h$, $m$, $p$, $q$ and $t$
+denote counts. \Cref{sec:frontier} is stated for an arbitrary grid ratio
+$1<q\le2$ and an arbitrary fixed integer $L\ge2$, and \cref{sec:combine}
+applies it with the values in \eqref{eq:constants}. Each local symbol is
+introduced where it is used, and its scope is the enclosing section or proof.
+In \cref{sec:ascend} the letters $q$, $s$, $t$, $\rho$, $L$ and $B$ keep their
+global meaning, and so does $t$ in \cref{subsec:path-purchase}.
+
+% ===========================================================================
+\section{Packings, thin-set price inequalities and the relaxation}\label{sec:setup}
+% ===========================================================================
+
+This section provides the two basic rounding procedures. Packings of two
+arborescences give factor two (\cref{lem:packing}). A cheap spanning tree in a
+packing together with a few extra labels gives a saving through relative greedy
+tree augmentation, certified by the thin-set price inequalities
+(\cref{lem:cheap}). We then define the relaxation $P_\diamond$.
+
+\subsection{Packings with prescribed marginal upper bounds}\label{sec:packings}
+Bidirect every physical label and fix a root $r$. A \emph{packing} $D$ is the union of two arc-disjoint spanning out-arborescences rooted at $r$. Write $\pi D$ for its undirected projection, keeping each physical label once. It is feasible since each nonempty shore avoiding $r$ has two entering arcs and these cannot be opposite orientations of one label. Thus $c(\pi D)\le c(D)$.
+
+Treat arcs as distinct undirected edges, so opposite orientations become parallel. Let $\mathcal M_1$ be the union of two graphic matroids on them, and $\mathcal M_2$ the partition matroid with head capacities two at each nonroot vertex and zero at $r$.
+
+\begin{lemma}[Packings as common bases]\label{lem:commonbase}
+The packings are exactly the common bases of $\mathcal M_1$ and $\mathcal M_2$.
+Their convex hull, the \emph{packing polytope}, consists of the vectors on the
+arcs with values in $[0,1]$, indegree two at every nonroot vertex and zero
+at~$r$, and internal arc mass at most $2(|S|-1)$ on every nonempty vertex
+set~$S$.
+\end{lemma}
+
+\begin{proof}
+The independent sets in $\mathcal M_1$ satisfy the two-forest inequalities $|D[S]|\le 2(|S|-1)$ on nonempty vertex sets $S$, where $D[S]$ denotes internal arcs. These inequalities together with nonnegativity and the unit boxes describe its independent-set polytope by matroid union~\cite{Sch03}. Indeed the internal bounds imply $x(F)\le 2\rk(F)$ for every arc set $F$ by summing over its components, with $\rk$ denoting graphic rank. For every $S\subseteq F$ the unit boxes then give $x(F)\le 2\rk(S)+|F\setminus S|$, as required by the union-rank formula. A common base of size $2(n-1)$ has indegree two at every nonroot vertex and hence at least two arcs entering each nonempty nonroot shore. Edmonds' packing theorem~\cite{BF10,Sch03} and the size give exactly a packing. Conversely each packing is such a common base.
+By the matroid intersection theorem~\cite{Sch03}, the convex hull of the common
+bases is the intersection of the independent-set polytope of $\mathcal M_1$ with
+the base polytope of $\mathcal M_2$, which is the stated system.
+\end{proof}
+
+\begin{lemma}[Dominated arc marginals]\label{lem:packing}
+In polynomial time one can compute a distribution of polynomial support on packings $Y$ with arc marginals $y_{\vec e}=\Pr[\vec e\in Y]\le x_e$ for each orientation of each label. In particular $\E c(Y)\le 2z$.
+\end{lemma}
+\begin{proof}
+Minimize total arc mass subject to the entering-cut lower bounds two, nonnegativity and upper bounds $x_e$ per orientation. The symmetric vector is feasible. A minimizer has no positive arc into $r$. Every positive arc into $v\ne r$ enters some tight cut, since otherwise its mass could be reduced. Intersect all tight nonroot shores containing $v$. This intersection is tight by submodularity, and every positive arc into $v$ enters it. Thus the indegree is at most two and hence exactly two by the singleton bound. The two-forest inequalities follow by subtracting entering mass from total indegree on each shore, using the zero root indegree on sets containing $r$.
+
+Relax the arc bounds to one. The minimizer now lies in the common-base polytope, integral by matroid intersection~\cite{Sch03}. Rational convex decomposition gives the distribution~\cite{GLS88}. The arc linear program and the common-base polytope admit polynomial separation by directed minimum cuts and boxes, with indegrees prescribed for the latter.
+\end{proof}
+A cheapest packing therefore gives the ordinary factor two. We can also apply this bound after installing edges at zero cost and setting their coordinates to one.
+
+\subsection{Thin-set price inequalities and a cheap tree test}\label{sec:thin}
+
+\begin{definition}[Shadows, up-links and thin sets]\label{def:thin}
+Let $T$ be a spanning tree containing the free forest, rooted at $r$. A physical off-tree label covers the unique tree path between its endpoints. Allow each nonempty subpath as a \emph{shadow}, with the cost of a cheapest realizing label. Every such cost is positive. An up-link joins a vertex to one of its ancestors. Let $U$ be a nonempty family of up-links with edge-disjoint paths. For a set $F$ of shadows let $\drop_U(F)$ be the members of $U$ whose paths are covered by the union of the paths of $F$. Call $F$ thin if at most $\lceil1/\alpha\rceil$ of its paths contain any one vertex, including endpoints. Define
+\[
+ b_T(U)=\min_{\substack{F\ {\rm thin}\\ c(\drop_U(F))>0}}
+                 \frac{c(F)}{c(\drop_U(F))}.
+\]
+\end{definition}
+
+It is at most one by a singleton choice. The thin-set algorithm of Traub and Zenklusen~\cite[Lemma 4]{TZ21} computes a minimizer in polynomial time for fixed $\alpha$. Our first family of rows is
+\begin{equation}\tag{I}\label{eq:thin}
+ c^\top x\ \ge\ (1-\alpha)c(U)b_T(U).
+\end{equation}
+
+\begin{lemma}[Validity of the thin-set price inequalities]\label{lem:thinvalid}
+Let $T$ be a spanning tree containing the free forest and $U$ a nonempty family
+of up-links with edge-disjoint paths. Then the incidence vector of every
+feasible integral purchase containing the free labels satisfies
+\eqref{eq:thin}.
+\end{lemma}
+
+\begin{proof}
+For any feasible integral purchase $O$, its edges outside $T$ cover every tree edge by the fundamental cuts. Apply the decomposition of Traub and Zenklusen~\cite[Theorem 5]{TZ21} to this cover. It partitions the cover into thin sets such that up-links of total weight at least $(1-\alpha)c(U)$ are each dropped by a single set. Identical shadows can be represented at their least price. Summing the minimum-ratio bounds proves validity.
+\end{proof}
+
+\begin{lemma}[Cheap tree test]\label{lem:cheap}
+Let $D$ be a packing and $R$ a set of extra physical labels. Suppose a spanning tree $T\subseteq\pi D\cup R\cup\{e:c_e=0\}$ contains the free forest and for some $a\le u\le1/2$,
+\[
+ c(T)\le(1-u)z,\qquad c(D)+c(R)\le(2+u^2/100)z .
+\]
+Then one can return a feasible solution of cost at most $(2-u^2/100)z$ or a violated row \eqref{eq:thin} in polynomial time.
+\end{lemma}
+\begin{proof}
+For each arc of $D$ whose physical label is outside $T$, use the up-link from its head to the least common ancestor of its ends if nonempty, as in the packed-tree construction of~\cite{GJT22}. Each fundamental subtree cut has at least two entering arcs in $D$, at most one from its defining label. An entering off-tree arc supplies an up-link covering that tree edge. The initial cover costs at most $c(D)+c(R)-c(T)$ since every paid tree label is accounted for at least once.
+
+Trim overlaps to give disjoint paths. When two up-links overlap in edges, their upper ends are comparable. On the path whose top lies farther from the root, remove the common segment starting at that top, breaking ties arbitrarily. This preserves coverage, never increases cost and decreases total path length. Drop empty paths. Write $w_0$ for the resulting cost.
+If $c(T)+w_0\le (2-u^2/100)z$, finish directly. Otherwise $w_0>(1+u-u^2/100)z$.
+
+While the remaining references $U$ have cost $w>(1+u/2)z$, test \eqref{eq:thin}. If it holds, buy a minimizing thin set and remove its dropped references. The price per unit removed is at most
+\[
+ \frac{z}{(1-\alpha)w}\le
+ \frac{1}{(1-u/8)(1+u/2)}\le1-u/5.
+\]
+Buy any remaining references at the end. At most $n-1$ iterations are needed. The saving relative to $c(T)+w_0$ is at least
+$(u/5)(u/2-u^2/100)z>2u^2z/100$. Replace all shadows by their actual links and pay each physical label only once. The entire tree is covered, so the resulting graph is connected and bridgeless.
+\end{proof}
+
+\subsection{The strengthened relaxation}\label{sec:relaxation}
+
+\begin{definition}[Admissible prices]\label{def:admissible}
+Call $d$ \emph{admissible} if free edges remain free and each positive cost
+$c_e$ is replaced by some positive input cost at least $c_e$.
+\end{definition}
+
+\begin{definition}[The relaxation $P_\diamond$]\label{def:Pdiamond}
+Define $P_\diamond$ by the ordinary system and the following additional
+inequalities.
+\begin{enumerate}
+\item Include the thin-set price inequalities \eqref{eq:thin} at the original costs $c$, for all the indicated trees and up-link sets, using $\alpha$ in \eqref{eq:params}.
+\item For each admissible $d$ and each candidate grid phase of Section~\ref{sec:ascend}, include the terminal rows \eqref{eq:M} for the histories certified in Sections~\ref{sec:ascend} and~\ref{sec:local}. When the free graph is disconnected include also the price inequality \eqref{eq:H} of Section~\ref{sec:frontier} at the upper grid prices.
+\end{enumerate}
+We write $z_\diamond$ for the minimum of $c^\top x$ over $P_\diamond$.
+\end{definition}
+
+Fix deterministic tie breaking. These are finite families of inequalities with
+polynomial encoding length per row.
+
+\begin{lemma}[Validity]\label{lem:validity}
+Every inequality defining $P_\diamond$ holds for the incidence vector of every
+integral feasible purchase containing the free labels. Consequently
+\[
+ M(c)\le z_0\le z_\diamond\le\OPT.
+\]
+\end{lemma}
+
+\begin{proof}
+The ordinary system is clearly valid. The rows \eqref{eq:thin} are valid by
+\cref{lem:thinvalid}, the terminal rows \eqref{eq:M} by
+\cref{lem:M-valid,lem:encoding}, and the price inequalities \eqref{eq:H} by
+\cref{prop:frontier}. The first inequality is \cref{lem:mstbound}.
+\end{proof}
+
+The second family enters the algorithm only through \cref{thm:nearmst}. At any
+ordinary guide and any admissible $d$, it returns either a row of that family
+violated at $x$ or a feasible subgraph $H$ satisfying \eqref{eq:P}.
+\Cref{sec:combine} derives this from \cref{prop:ascend,prop:frontier}. A row
+obtained under $d$ constrains the original vector of physical labels. Its
+validity does not require the comparator to have small cost under $d$.
+
+\section{Exchanges between packed pairs of trees}\label{sec:exchange}
+We now seek one reference packing $D$ whose low-price components approximate those of the packings in Lemma~\ref{lem:packing}. All prices here are the original costs $c$. Define $m_D$ as the MST cost in $\pi D$, using only labels of $D$ at this step. Thus $2m_D\le c(D)$. For any arc set $F$ let $F_w$ be its arcs of cost at most $w$, and use graphic rank $\rk$ with orientations forgotten. Put $\Delta_D(w)=2\rk(D_w)-|D_w|$, the \emph{rank defect} of $D$ at $w$.
+
+\begin{lemma}[Rank defect]\label{lem:defect}
+Every packing $D$ satisfies
+\begin{equation}\label{eq:defect}
+ \Delta_D(w)\ge0\quad(w\ge0),\qquad
+ \int_0^\infty\Delta_D(w)\,dw=c(D)-2m_D .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The inequality uses two forests. The integral subtracts twice Kruskal's formula for $m_D$ from the cost integral for the $2(n-1)$ arcs.
+\end{proof}
+
+\subsection{One set of arcs controls all adjacent exchanges}
+Neighbors below are vertices adjacent in the common-base polytope with unit arc bounds, independent of $x$.
+
+\begin{lemma}[Simultaneous rank bound]\label{lem:rank}
+For every packing $D$ and threshold $w$ there is $K_w\subseteq D_w$ with $|K_w|\le\Delta_D(w)$ such that every neighbor $N$ of $D$ satisfies
+\begin{equation}\label{eq:rank}
+ \rk(D_w\cup N_w)-\rk(N_w)\le |K_w\setminus N|.
+\end{equation}
+\end{lemma}
+\begin{proof}
+For a point $v$ in the packing polytope, call $S\ne\varnothing$ tight if its internal arc mass is $2(|S|-1)$. Two intersecting tight sets have tight intersection and union by supermodularity of internal mass and the two-forest bounds. Also $V$ is tight. Write $H_v(f)$ for the smallest tight set spanning the two ends of an arc $f$. An arc $f$ is internal to a tight set $S$ exactly when $H_v(f)\subseteq S$. For incidence vectors use the packing as subscript.
+
+\emph{One removal per group.}
+Group the arcs $f$ of $D$ by equal $H_D(f)$. We first show that $N$ removes at most one arc of each group. Take the midpoint $v=(\one_D+\one_N)/2$. Its tight sets are precisely the sets tight in both packings. Within every such set the numbers of removed and added internal arcs agree. Consequently, within each class of equal $H_v(f)$ they agree too, by induction on inclusion. For each tight set subtract the equal counts of all strictly smaller classes, counting each class once. The counts also balance at each head by the indegree equations.
+
+Form a bipartite directed multigraph with a node for each midpoint class and a separate node for each head. Represent each removed arc by an edge from its class to its head, and each added arc by an edge in the reverse direction. This graph is balanced. A simple directed cycle exists, allowing a cycle of length two. On its coordinates increase the added arcs and decrease the removed arcs by a common small amount. This direction preserves the head equations and every tight internal-set inequality, since it balances each midpoint class. Both signs are feasible for sufficiently small amounts. All changed coordinates have value $1/2$. Every tight row stays fixed, and each other inequality has positive slack. We used here the full description of the packing polytope in \cref{lem:commonbase}.
+
+At the relative interior of an edge every two-sided feasible direction is parallel to that edge. Thus the cycle uses every changed coordinate. It can leave each class only once. Arcs in one $D$-group are indistinguishable by any $D$-tight set and hence also by any midpoint-tight set. They belong to the same midpoint class. This proves the claimed removal bound.
+
+\emph{Constructing the simultaneous set.}
+Order the $D$-groups by a linear extension of inclusion of their tight sets, smaller sets first. Every prefix of whole groups is a union of induced tight subgraphs. Indeed all arcs internal to $H_D(f)$ have their own smallest tight set contained in it. Each tight subgraph is connected in both trees of $D$ by the count $2(|S|-1)$. The components of the prefix are tight by repeated union of intersecting tight sets. No internal arc of one of these components is missing from the prefix. For two intersecting tight sets equality in supermodularity excludes any arc between their two differences, and this applies successively. Hence each component is a subtree in each tree, including singleton components.
+
+For each group contract the components of the \emph{earlier arcs of cost at most $w$}. Let $Q$ be the multigraph of the current group's arcs of cost at most $w$ after this contraction. It is a union of two forests. Even contraction of the entire earlier prefix preserves both forests on the remaining arcs, since each contracted piece is connected in each tree. The cheaper contraction is finer, and a cycle in either forest would project to a nonempty closed trail under the coarser contraction.
+
+If $Q$ has $b$ bridges, deleting them lowers the rank by $b$. Applying the two-forest bound to the remaining arcs gives
+\[
+ |Q|-b\le 2(\rk(Q)-b),\qquad b\le 2\rk(Q)-|Q|.
+\]
+Put all these bridges into $K_w$ with their original arc identities. The rank increments telescope over the groups, giving $|K_w|\le\Delta_D(w)$. In each group only one arc can be missing in $N$. After restoring any missing bridge of $Q$, the group therefore contributes the same connectivity as before on this quotient. Inductively $(D_w\cap N_w)\cup K_w$ spans $D_w$. Thus adding $K_w\setminus N$ to $N_w$ suffices for the rank on the left of \eqref{eq:rank}.
+\end{proof}
+
+\subsection{A polynomial list of moves and its stopping condition}
+Fix the distribution from Lemma~\ref{lem:packing}. Start at a minimum-cost packing $D$. If $c(D)\le(2-\eps)z$, return its projection. Otherwise every packing costs more than $(2-\eps)z$. Use the potential and tolerance
+\[
+ \Phi(D)=c(D)+\nu m_D,\qquad \tau=\eps z/(2n).
+\]
+
+\begin{lemma}[Decomposition into adjacent moves]\label{lem:directions}
+For packings $D$ and $Y$ one can compute in polynomial time neighbors $N_i$ of
+$D$ and coefficients $\theta_i$, unrelated to the parameter $\theta$ in
+\eqref{eq:params}, with
+\begin{equation}\label{eq:directions}
+ \one_Y-\one_D=\sum_i\theta_i(\one_{N_i}-\one_D),\qquad
+ \theta_i\ge0,\qquad\sum_i\theta_i\le |Y\setminus D|\le2(n-1).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For $k=|Y\setminus D|>0$ slice the packing polytope at mass $1/2$ outside $D$. No vertex is on the slice and only $D$ is below it. A vertex of the slice lies in the relative interior of an original edge. If its minimal face had dimension at least two, the slice would contain a line segment through the point with the point in its relative interior. Each such edge is therefore incident with $D$. Decompose
+$\one_D+(\one_Y-\one_D)/(2k)$ into vertices of the slice and rescale. The other endpoint of each edge is recovered from the supports of the coordinate changes since it is a zero-one vector. The coefficient sum follows by summing the coordinates outside $D$. For $k=0$ take the empty list. Polynomial separation and rational vertex decomposition~\cite{GLS88} suffice.
+\end{proof}
+
+At each $D$ and for each support packing $Y$, compute such a list.
+If any listed neighbor decreases the potential by more than $\tau$, move there and restart. Initially $\Phi(D)\le(2+\nu)z$ since $2m_D\le c(D)\le2z$. Nonnegativity bounds the number of moves by $(2+\nu)z/\tau$, polynomial for fixed $h$.
+
+\begin{lemma}[Terminal packing]\label{lem:terminalD}
+When the local search stops at a packing $D$, one can in polynomial time return
+a solution of cost at most $(2-\eps)z$ or a violated row \eqref{eq:thin}, unless
+\begin{equation}\label{eq:terminalD}
+ (1-a)z<m_D\le 1.01z,\qquad
+ c(D)\le(2+\eps)z,\qquad c(D)-2m_D\le 3az .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+At termination suppose $m_D\le(1-a)z$. Put $v=1-m_D/z$ and $u=\min(1/2,v)$. An MST of $\pi D$ with the free forest added can be chosen to contain that forest. Its cost is at most $(1-u)z$. Also $c(D)\le(2+\nu v)z$ and $\nu v\le u^2/100$ since $a\le v\le1$ and $a\le1/4$. Apply Lemma~\ref{lem:cheap} with $R=\varnothing$.
+Since $u\ge a$, this returns a violated row or a solution of cost at most
+$(2-a^2/100)z=(2-\eps)z$. Otherwise $m_D>(1-a)z$.
+Indeed the potential bound gives the stated cost bound and $2m_D\le c(D)$ gives the upper bound on $m_D$.
+The last bound in \eqref{eq:terminalD} follows from the first two since
+$\eps\le a$.
+\end{proof}
+
+\subsection{Integrated comparison with the whole distribution}
+For packings $D,Y$ put
+\[
+ G(D,Y)=m_D-m_{D\cup Y},\qquad J(D,Y)=m_Y-m_{D\cup Y},
+\]
+using the MST on the projection of the union. Both are nonnegative. At height $w$ let $\cP_w,\cQ_w,\cJ_w$ be the component partitions of $D_w,Y_w,D_w\cup Y_w$, respectively. Then $\cJ_w=\cP_w\vee\cQ_w$ is their common coarsening generated by connectivity. Kruskal's formula gives
+\[
+ G(D,Y)=\int_0^\infty g_w\,dw,\quad g_w=|\cP_w|-|\cJ_w|,\qquad
+ J(D,Y)=\int_0^\infty \ell_w\,dw,\quad \ell_w=|\cQ_w|-|\cJ_w|.
+\]
+
+\begin{lemma}[Two estimates for adjacent moves]\label{lem:twoest}
+For each fixed $Y$, the coefficients in \eqref{eq:directions} satisfy
+\begin{equation}\label{eq:twoest}
+ \sum_i\theta_i J(D,N_i)\le c(D)-2m_D,\qquad
+ \sum_i\theta_i G(D,N_i)\ge G(D,Y).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For the first inequality apply Lemma~\ref{lem:rank} at each $w$. The total removal weight of any arc of $K_w$ is at most one by its own coordinate in \eqref{eq:directions}. Thus the weighted sum of rank losses is at most $|K_w|$, and \eqref{eq:defect} gives the result. For the second, contract $D_w$ and choose a maximal forest of $Y_w$ on the quotient. Each forest arc is outside $D$ and has total addition weight exactly one. Any subset present in a neighbor contributes its full cardinality in quotient rank. Sum and integrate. Choosing this forest for an individual integral $Y$ before taking expectations is important.
+\end{proof}
+
+\begin{lemma}[Integrated comparison]\label{lem:mean}
+Let $D$ be the terminal packing of \cref{lem:terminalD} and assume
+\eqref{eq:terminalD}. With $Y$ drawn from the distribution of
+\cref{lem:packing},
+\begin{equation}\label{eq:mean}
+ \E G(D,Y)\le5az,\qquad
+ \E J(D,Y)\le6az,\qquad
+ \E\int_0^\infty\Delta_Y(w)\,dw\le12az .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $m_{N_i}-m_D=J(D,N_i)-G(D,N_i)$, the stopping condition and \eqref{eq:twoest} imply
+\[
+ \nu G(D,Y)\le c(Y)-c(D)+\nu(c(D)-2m_D)+2(n-1)\tau .
+\]
+Taking expectations, using $\E c(Y)\le2z$, $c(D)>(2-\eps)z$ and $\eps=\nu a$, gives
+the first estimate $\E G(D,Y)\le5az$.
+The second estimate uses $\E m_Y\le z$ and $J-G=m_Y-m_D$. The third follows from $\E m_Y\ge m_D-\E G(D,Y)$ and \eqref{eq:defect}.
+\end{proof}
+
+\section{Controlling the total increase in price}\label{sec:prices}
+We keep the same guide $x$, the distribution of $Y$, and the terminal $D$ satisfying \eqref{eq:terminalD} and \eqref{eq:mean}. We add cheap sets of labels to $\pi D$. One scan bounds the largest possible relative increase on any label. We then use a fixed number of further scans at different relative increases, regardless of the spread of input prices. These scans bound the guide mass exposed to each increase.
+
+\subsection{Selecting extra labels by intervals}
+At threshold $w$ call a part of $\cP_w$ \emph{touched} if an arc of $Y_w$
+crosses its boundary. For a parameter $\gamma>0$ call a part \emph{bad} if its
+touch probability is greater than $\gamma$, and good otherwise. Let
+$b_\gamma(w)$ be the number of bad parts.
+
+\begin{lemma}[Few bad parts]\label{lem:bad}
+At every threshold $w$ and in every outcome, at most $2g_w$ parts of $\cP_w$ are
+touched. Consequently
+\begin{equation}\label{eq:bad}
+ \int_0^\infty b_\gamma(w)\,dw\le\frac{2}{\gamma}\E G(D,Y)
+ \le\frac{10a}{\gamma}z .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+In a component of $\cJ_w$ with $k\ge2$ parts of $\cP_w$ at most $k\le2(k-1)$
+parts are touched. A component with $k=1$ contributes none. Thus at most $2g_w$
+parts are touched. Each bad part is touched with probability more than
+$\gamma$, so $\gamma b_\gamma(w)\le2\E g_w$. Integrate and use \eqref{eq:mean}.
+\end{proof}
+
+\paragraph{Scans.}
+Give each eligible physical label $e$ of positive price $p=c_e$ an interval
+$[p,U_e]$ with $U_e\ge p$. Process these labels in nondecreasing order of
+$U_e$. Retain $e$ if its ends are disconnected in $\pi(D_{U_e})$ together with
+the previously retained labels of this scan. A retained label is \emph{active}
+at $w$ if $p\le w\le U_e$.
+
+\begin{lemma}[Scans]\label{lem:scan}
+After a scan, for every eligible $e$ its ends are connected using edges of cost
+at most $U_e$ in the enlarged graph. For any $w$, the retained labels active at
+$w$ form a forest after contracting $\cP_w$, including the exclusion of loops
+and parallel two-cycles. This holds simultaneously at all thresholds.
+\end{lemma}
+
+\begin{proof}
+For the first claim, every earlier retained label has price at most $U_e$. For
+the second, otherwise the last processed label of a cycle would already have
+connected ends at its test, since $D_w\subseteq D_{U_e}$.
+\end{proof}
+
+We run $m+1$ scans, each with $U_e=(1+r')p$ for a ratio $r'$.
+\begin{itemize}
+\item \emph{The largest ratio.} Scan $m$ uses all positive labels and
+  $r'=r_m$.
+\item \emph{Smaller increases.} For each $0\le j<m$ start a fresh scan. Use
+  $r'=r_j$, $\gamma=\theta/r'$, and $U_e=(1+r')p$. A label is eligible if its
+  ends are in distinct bad $\cP_w$-parts for a subset of $[p,(1+r')p]$ of
+  length at least $r'p/2$.
+\end{itemize}
+Write $R_j$ for the set retained by scan $j$, and let $R$ be the union of all
+retained sets and the free labels.
+
+\begin{lemma}[Cost of the extra labels]\label{lem:scans}
+The retained sets satisfy $r_mc(R_m)\le m_D$ and $c(R_j)\le20az/\theta$ for
+$0\le j<m$. Consequently
+\begin{equation}\label{eq:scans}
+ c(R)\le\left(\frac{1.01}{r_m}+\frac{20ma}{\theta}\right)z
+       \le (0.00404+0.002)h^2z < 0.007 h^2 z .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For scan $m$, the active forest has at most $|\cP_w|-1$ edges by
+\cref{lem:scan}. Integrating their interval lengths gives
+\[
+ r_m c(R_m)\le\int_0^\infty (|\cP_w|-1)\,dw=m_D
+\]
+For scan $j<m$, count at $w$ only active edges whose ends are in distinct bad
+parts. This is a forest on at most $b_\gamma(w)$ vertices. By eligibility and
+\eqref{eq:bad},
+\[
+ (r'/2)c(R_j)\le\int_0^\infty b_\gamma(w)\,dw\le10az/\gamma,
+ \qquad c(R_j)\le20az/\theta .
+\]
+Summing and using $m_D\le1.01z$ gives \eqref{eq:scans}.
+\end{proof}
+
+Every probability and interval length here is computable by sorting the input prices and interval endpoints and using the explicit distribution. No sampling is needed.
+
+Write $A_0=\pi D\cup R$ and let $T$ be an MST in $A_0$ containing the free forest. If $c(T)\le(1-h)z$, then \eqref{eq:terminalD} and \eqref{eq:scans} give $c(D)+c(R)\le(2+h^2/100)z$. Use Lemma~\ref{lem:cheap} with $u=h$. This test is essential because a very cheap extra label can decrease the MST cost by much more than its own price.
+
+\subsection{Charging only the additional components}
+Suppose henceforth that $c(T)>(1-h)z$. Let $b_e$ be the maximum price on the path in $T$ joining the ends of $e$. It equals the minimum possible bottleneck in $A_0$ by the MST exchange criterion. Thus $b_e=0$ on free labels and $b_e\le (1+r_m)c_e$ on all positive labels. Put
+\[
+ X_j=\{e:b_e>(1+r_j)c_e\}\qquad (0\le j<m).
+\]
+
+\begin{lemma}[Cost above a ratio threshold]\label{lem:exception}
+For each $0\le j<m$ the labels exceeding this ratio satisfy
+\[
+ r_j\sum_{e\in X_j}c_ex_e\le (4.04\theta+88a+49r_j a)z .
+\]
+\end{lemma}
+\begin{proof}
+Fix $j$ and abbreviate $r'=r_j$, $\gamma=\theta/r'$. For $e\in X_j$ of price $p$, its ends lie in different $\cP_w$-parts throughout $[p,(1+r')p]$. This label was ineligible for scan $j$, because eligibility would give a path of bottleneck at most $(1+r')p$. Thus for at least $r'p/2$ of the interval, at least one of its endpoint parts is good.
+
+Fix $w$ and put $s=w/(1+r')$. Count every label in $X_j$ with $s<p\le w$ having at least one good endpoint part at $w$, orienting it into one such part by a fixed rule. Denote the set of counted orientations by $I_w$. Endpoints of the intervals have measure zero. For a realization $Y$, mark all parts of $\cP_s$ contained in a good part of $\cP_w$ touched by $Y_w$. With $M_s$ the number of marks at this $w$,
+\begin{equation}\label{eq:marks}
+ \E M_s\le 2\E g_w+\gamma(|\cP_s|-|\cP_w|).
+\end{equation}
+Indeed, for each good part at $w$ containing $k$ finer parts, a touch contributes one initial mark and $k-1$ further marks. The initial marks in total are bounded by $2g_w$ in each outcome. The expected number of further marks in this part is at most $\gamma(k-1)$. The difference of partition sizes is crucial because its integral is $r'm_D$, including when $r'$ is very small.
+
+The number $k$ of $\cQ_s$-parts meeting the marked region is at most $M_s+\ell_s$. Indeed in each component of $\cJ_s$ meeting this region, count one $\cQ_s$-part against a mark and all further parts against the excess $|\cQ_s|-|\cJ_s|$. Every arc of $I_w\cap Y$ has its head in the marked region, since its own presence touches its chosen good part. It costs more than $s$.
+
+For a component $Q$ of $\cQ_s$ the number of arcs of $Y$ costing more than $s$ with head in $Q$ is at most
+\[
+ 2|Q|-|Y_s[Q]|=2+\bigl(2(|Q|-1)-|Y_s[Q]|\bigr).
+\]
+This follows from indegree at most two and the absence of cheap crossings of $Q$. The bracketed terms are nonnegative and sum to $\Delta_Y(s)$. Taking expectations and using \eqref{eq:marks} gives
+\begin{equation}\label{eq:orientcount}
+ \sum_{\vec e\in I_w}y_{\vec e}
+ \le4\E g_w+2\gamma(|\cP_s|-|\cP_w|)+2\E\ell_s+\E\Delta_Y(s).
+\end{equation}
+
+The chosen orientation may vary with $w$. Set $\mu_e=\max_{\vec e\text{ on }e}(x_e-y_{\vec e})$. Each difference is nonnegative, so
+\[
+ \sum_e c_e\mu_e\le 2z-\E c(Y)\le\eps z
+\]
+by the minimum packing test. Every counted orientation therefore has marginal at least $x_e-\mu_e\ge0$. Integrate \eqref{eq:orientcount}. Subtracting one from each partition count before integrating gives
+\[
+ \int_0^\infty (|\cP_s|-|\cP_w|)\,dw=(1+r')m_D-m_D=r'm_D.
+\]
+Using $dw=(1+r')\,ds$ on the last two terms and \eqref{eq:mean} yields
+\[
+ \frac {r'}2\sum_{e\in X_j} c_e(x_e-\mu_e)
+ \le 20az+2\gamma r'm_D+24(1+r')az .
+\]
+Multiply by two and use $m_D\le1.01z$, $\gamma r'=\theta$ and $\eps\le a$ to get the claimed bound.
+\end{proof}
+
+\subsection{The resulting prices}
+Set $\price_e=\max(c_e,b_e)$. Each bottleneck is a price of an actual input edge, and every free edge stays free. Every tree edge keeps its price. Each non-tree edge now costs at least the maximum on its tree path, so $T$ is an MST of the whole graph at $\price$. Since $r_{j+1}-r_j=r_j$ and $b_e\le (1+r_m)c_e$,
+\[
+ \price_e-c_e\le c_e\left(h+\sum_{j=0}^{m-1}r_j\one_{\{e\in X_j\}}\right).
+\]
+Using Lemma~\ref{lem:exception} and $\sum_{j<m}r_j<r_m$ gives
+\begin{align*}
+ \price^\top x&\le (1+h+4.04m\theta+88ma+49r_ma)z\\
+ &\le(1+h+0.404h+0.001h+0.245h)z\le(1+2h)z .
+\end{align*}
+Here $88ma=88h^3/(10^5m)$ and $49r_ma<24500h/(10^5m^2)$. We have proved the following statement without any near-MST hypothesis.
+
+\begin{proposition}[Reduction at a single guide]\label{prop:reduce}
+For fixed rational $0<h\le1/100$ and the parameters in \eqref{eq:params}, there is a deterministic polynomial-time procedure on every ordinary guide $x$. It returns a solution of cost at most $(2-\eps)z$, a violated row \eqref{eq:thin}, or admissible prices satisfying
+\begin{equation}\label{eq:lift}
+ M(\price)>(1-h)z,\qquad \price^\top x\le(1+2h)z .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+The prices $\price$ are admissible and satisfy \eqref{eq:lift} by the preceding
+discussion.
+Every invocation of Lemma~\ref{lem:cheap} has $u\ge a$ and $u^2/100\ge\eps$. The other early return is the projection of a minimum-cost packing.
+\end{proof}
+
+\Cref{prop:reduce} proves \cref{thm:reduce}, since
+$m=\lceil\log_2(250/h^3)\rceil$ in \eqref{eq:params}.
+
+\section{Ascending through narrow price bands}\label{sec:ascend}
+
+We now prove the two estimates needed for \eqref{eq:P}. The first one saves a fixed fraction of the spanning-tree cost contributed by large mergers. The second, in Section~\ref{sec:frontier}, covers the case where that contribution is small.
+
+Here $c$ is the price vector for the current call, $x$ is an ordinary
+boxed cut vector, $z=c^\top x>0$, and $M$ is the MST price. The free
+edges have been installed and their bridgeless blocks contracted. We
+use the constants in \eqref{eq:constants} and put $\beta=10^{-14}$.
+The algorithm works from low prices to high prices. It postpones some
+links that might be needed to protect bridges. The key invariant
+certifies, on every cut still exposed to one failure, that the mass
+remaining to be processed is almost one, unless a separate reserve
+already suffices.
+
+\paragraph{Outline.}
+\Cref{sec:asc-hierarchy} defines the price bands, the mergers and the excess
+$D$, and it decides before any purchase which large mergers use the saving
+option. \Cref{sec:asc-cert} introduces the reserve, the deferred labels and the
+certificate invariant. \Cref{sec:asc-small,sec:asc-large} describe the purchase
+at small and at large mergers and show that the invariant persists, with the
+penalty bound growing from $a_j^\pm$ to $a_{j+1}^\pm$. \Cref{sec:asc-reset}
+restores the invariant at resets, encodes the terminal inequalities, bounds the
+cost of the resets and proves \cref{prop:ascend}.
+
+\subsection{The estimate and the hierarchy}\label{sec:asc-hierarchy}
+
+Use consecutive bands $(b_i/q,b_i]$ with $b_{i+1}=qb_i$,
+including all intermediate empty bands. Let $E_i$ be the labels in
+band $i$, and $k_i$ the number of components of the graph of all free
+and earlier labels. Write
+\[
+ n_i=x(E_{\ge i}),\qquad d_i=n_i-k_i+1,\qquad
+ D=\sum_i b_i d_i,\qquad W=\sum_i b_i(k_i-k_{i+1}).
+\]
+After the final band $m$ put $k_{m+1}=1$ and $n_{m+1}=d_{m+1}=0$.
+A new component $C$ containing $r\ge2$ old components is a
+\emph{merger}, with those components as its children. Its weight is
+$b_i(r-1)$. Write $W_L$ for the weight of large mergers, those with
+$r>L$. All other mergers are small. The sum of merger weights is $W$,
+the MST price with each paid label priced at its band upper end.
+
+\begin{proposition}[Saving at large mergers]\label{prop:ascend}
+For a fixed grid the algorithm either finds a violated terminal inequality
+of Section~\ref{sec:local} or produces a feasible purchase of price at most
+\begin{equation}\label{eq:ordinary-full}
+ 2W-\frac{\beta}{3}W_L+10^{-58}z+10^{33}D/\rho .
+\end{equation}
+One can choose a grid in polynomial time with $D\le10^{41}(z-M)$.
+\end{proposition}
+
+\begin{lemma}[Grid choice]\label{lem:grid}
+One can choose a grid in polynomial time with $D\le10^{41}(z-M)$. Every grid
+satisfies $W\le qz$.
+\end{lemma}
+
+\begin{proof}
+Put $d(w)=x(\{e:c_e>w\})-k(w)+1$, where $k(w)$
+counts the components through price $w$. The component cuts give
+$d(w)\ge0$, and Kruskal's formula gives
+$\int_0^\infty d(w)\,dw=z-M$. With a uniform $u\in[0,1)$, average
+$\sum_b b\,d(b/q)$ over $b=q^{j+u}$, $j\in\mathbb Z$. The mean is
+$q(z-M)/\log q\le10^{41}(z-M)$. Restricting to the bands from the
+first to the last paid label only decreases the sum. To minimize the
+finite sum write $b_i=\lambda q^i$ and try $\lambda=1$ and each
+breakpoint $c_e q^{-i}\in[1,q)$. Between breakpoints assignments
+are fixed and the sum is nondecreasing in $\lambda$. At a breakpoint
+the new assignment applies. Exponents are polynomially bounded in
+the price encoding length for fixed $q$. Also
+$x(E_i)=k_i-k_{i+1}+d_i-d_{i+1}$, so
+$W\le\sum_i b_i x(E_i)\le qz$.
+\end{proof}
+
+\paragraph{Accounting at a merger.}
+For a proper old component $v$ put $2\sigma_v=x(\delta v)-2$ and let $I_v$ be
+the mass of unprocessed labels with both ends in $v$, including the current
+band. Use the same notation for the new components after the band, counting
+only higher labels in $I_C$. Put $\sigma_V=0$ for the whole graph. At a merger
+write
+\[
+ U_C=\sum_{v\text{ child}}(\sigma_v+I_v),\qquad
+ V_C=\sigma_C+I_C,\qquad F_C=1+U_C/\rho+V_C.
+\]
+Call current labels between distinct children \emph{exterior}, and those
+within a child \emph{internal}.
+
+\begin{lemma}[Accounting]\label{lem:accounting}
+At every band $i$,
+\[
+ \sum_{v\text{ old}}(\sigma_v+I_v)\le d_i,\qquad
+ \sum_{C\text{ new}}(\sigma_C+I_C)\le d_{i+1}.
+\]
+At a merger $C$ with $r$ children the exterior mass is at least
+\[
+ r+\sum_{v\text{ child}}\sigma_v-x(\delta C)/2-I_C .
+\]
+\end{lemma}
+
+\begin{proof}
+The cuts of the old components count every unprocessed label between two of
+them twice, the terms $I_v$ count the other unprocessed labels, and all earlier
+labels are internal to old components. Hence the two sides of the first bound
+differ by exactly one when the corresponding partition has at least two parts,
+and they agree otherwise. The same holds after the band. For the second bound,
+sum the child cuts and subtract the parent cut. For equality add the higher mass
+internal to individual children. The total higher incidence in the children is
+$x(\delta C)+2I_C$.
+\end{proof}
+
+\paragraph{Flags determined before processing.}
+For a large merger, call a child $v$ eligible when
+\[
+ \sigma_v\le\rho,\qquad
+ H_v:=2x(E_i[v])+\sum_{e\in E_{>i}}|e\cap v|x_e\le1/20,
+\]
+where $E_i[v]$ denotes current internal labels of $v$ and $|e\cap v|$
+counts ends.
+
+\begin{lemma}[Eligibility]\label{lem:eligible}
+At a large merger $C$, at most $41F_C$ children are not eligible.
+\end{lemma}
+
+\begin{proof}
+We have $\sum_v H_v\le2U_C+x(\delta C)+2I_C\le2F_C$. Hence at most $40F_C$
+children have $H_v>1/20$, and at most $U_C/\rho\le F_C$ children have
+$\sigma_v>\rho$.
+\end{proof}
+
+The nontrivial mergers form an inclusion tree. From each large merger
+draw an arc to its first strict large ancestor at which the direct
+child containing it is eligible, if such an ancestor exists. The
+undirected graph is a forest since the arcs go to strict ancestors
+with outdegree at most one. Two-color it and use the \emph{saving}
+option on a color carrying at least half the large weight. Use the
+\emph{ordinary} option at all other large mergers.
+
+Each saving merger creates a flag which travels up the tree until
+its specified ancestor processes it, or remains active if there is
+no such ancestor. A component is flagged if it carries any active
+flag. Small mergers and ineligible children pass flags unchanged.
+An eligible child of a saving merger cannot be flagged, since the
+source of such a flag would be adjacent to that merger in the
+two-coloring. An eligible child of an ordinary merger can be flagged.
+We will prove that the effect of this flag is erased there.
+
+\subsection{Physical edges and certificates for exposed cuts}\label{sec:asc-cert}
+
+At the end of each band the purchased graph will have the components
+of the full processed prefix. Keep all unpurchased current internal
+labels in a \emph{reserve}, inaccessible to later purchases until
+the final repair. Their fractional price is at most
+$\sum_i b_i\sum_{v\text{ old}}I_v\le D$.
+
+Begin with just the free forest. At each entry contract the actual bridgeless blocks and also mark
+and virtually contract any bridge with at least $s$ reserve mass
+across its sides inside its component. A surviving bridge retains
+its marks, since the ends of its reserve witnesses remain separated
+by it until it ceases to be a bridge. The working graph is a forest.
+Call an omitted label \emph{absorbed} if its ends are together in a
+bridgeless block in the working quotient after the purchases. A later
+cut whose sole purchased crossing is an unmarked bridge cannot split
+any earlier contraction, since all its edges remain installed and
+surviving marks persist. Hence an absorbed label cannot cross this
+cut. Omitted exterior labels that are not absorbed are called
+\emph{deferred}. A later list purchase that protects their ends
+eliminates the corresponding deferrals.
+
+\paragraph{The invariant.}
+Divide the levels into periods of at most $B$ bands, using the reset
+rule below. At an entry after $j$ bands of the current period set
+\[
+ a_j^+=(1+4L)^j(s+4\rho+t),\qquad
+ a_j^-=(1+4L)^j(s+4\rho).
+\]
+Use $a_j^-$ inside an unflagged component and $a_j^+$ otherwise.
+Write $a^\pm=a_B^\pm$. In particular $a^+<10^{-49}$ and
+$a^-/t<10^{-53}$.
+
+For every cut $S$ whose sole purchased crossing is an unmarked bridge,
+with all other components placed arbitrarily, we maintain a
+nonnegative affine penalty $P_S$ such that
+\begin{equation}\label{eq:asc-cert}
+ y\bigl(\delta S\cap(\text{reserve}\cup\text{unprocessed})\bigr)
+   +P_S(y)\ge1,\qquad P_S(x)\le a_j^\pm-s .
+\end{equation}
+The first inequality holds on every feasible integral vector $y$,
+where $P_S(y)$ is an integer. It also holds at the current query
+$x$. Penalties will be sums of coordinates and of terms
+$2\sigma_v(y)=y(\delta v)-2$ on proper sets. Initially the cut
+and the upper box of the sole purchase suffice with $P_S=0$.
+At entry, reserve across such a cut is less than $s$ because
+reserve labels are internal to the current components. Thus the
+unprocessed crossing mass is at least $1-a_j^\pm$.
+
+A recurring certificate uses the following shift.
+
+\begin{lemma}[Shift certificate]\label{lem:shift}
+Let $S$ be a cut and $v$ a set such that putting $v$ wholly on either side of
+$S$ gives two proper cuts. Let $R$ be the crossing labels with neither end
+in~$v$. Then every vector $y$ satisfying the ordinary cut constraints satisfies
+\[
+                         y(R)+2\sigma_v(y)\ge1 .
+\]
+\end{lemma}
+
+\begin{proof}
+Averaging the moved cuts gives $y(R)+y(\delta v)/2\ge2$, hence the claim, since
+$y(\delta v)\ge2$.
+\end{proof}
+
+This certificate replaces the old penalty in full when all of $R$
+is reserve or unprocessed. If some deferred labels lie in $R$,
+include their coordinates in the penalty.
+
+\paragraph{Leaves and path splitting.}
+Each leaf block in the working tree of an old component $v$ has
+unprocessed incidence at least $1-a_j^\pm$. A point component,
+if proper, has unprocessed degree at least two by its own cut.
+
+\begin{lemma}[Leaves]\label{lem:leaves}
+Assume \eqref{eq:asc-cert} at entry. If $l_v\ge3$ is the number of leaves of
+the working tree of an old component~$v$, then
+\[
+ (l_v-2)/2\le (1-a^+)l_v-2\le2(\sigma_v+I_v).
+\]
+Temporarily removing at most $l_v-2$ branching edges splits such a tree into
+paths, counting singletons as paths. Thus at most $r_0\le4U_C$ edges are
+temporarily removed inside a merger $C$. An eligible child is already a path or
+a point, and each terminal of a nontrivial eligible path receives current
+exterior mass at least $1-a^+-1/20>4/5$.
+\end{lemma}
+
+\begin{proof}
+The total unprocessed incidence of $v$ is $x(\delta v)+2I_v=2+2\sigma_v+2I_v$,
+and each leaf block contributes at least $1-a^+$, which gives the display.
+Deleting an edge incident with a vertex of degree at least three reduces the sum
+of positive degree excesses over two, which is $l_v-2$ in a tree. Summing over
+the children gives $r_0\le4U_C$. An eligible child is already a path or a point,
+as three leaves would require incidence $3(1-a^+)>2+2\rho+1/20$. The last claim
+follows by subtracting $H_v\le1/20$ from the incidence of a terminal.
+\end{proof}
+
+\subsection{Small mergers}\label{sec:asc-small}
+
+We first give the sparse purchase used on ordinary paths.
+
+\begin{lemma}[Sparse purchase on paths]\label{lem:sparse}
+Suppose $r$ disjoint paths have a connected quotient under the available
+exterior labels. Call a label regular if it joins terminal positions of both
+paths. One can retain at most $2(r-1)$ labels so that after contracting each
+path all omitted labels have their ends in common bridgeless blocks, and even
+before contracting the paths the same holds for regular omissions.
+\end{lemma}
+
+\begin{proof}
+Try to delete each irregular label if its ends would remain in the
+same quotient bridgeless block. Then try each regular label with
+the same test and also its uncontracted version. A successful test
+preserves the relevant bridge partition. If too many labels remain,
+choose a minimal set $S$ of paths inducing more than $2|S|-2$
+retained labels. Every bipartition of $S$ has at least three
+crossings, by minimality. No retained label internal to $S$ is
+irregular, since the three-crossing property would have permitted
+its deletion. Every retained internal label $e$ failed the
+uncontracted test, even on the final set by monotonicity. There
+is therefore a cut separating its ends of size at most two containing
+$e$. Restricted to $S$, the cut must split a path, as otherwise
+at least three labels would cross. It uses precisely $e$ and one
+path edge. Compress each nontrivial path in $S$ to a single edge.
+The restricted cuts survive because all retained internal labels are
+regular. Distinct labels cannot use the same path edge as witness.
+Otherwise the symmetric difference of their cuts has just two
+crossing labels and no split path, contradicting the three-crossing
+property. Thus there are at most $|S|$ internal labels, impossible
+for $|S|\ge2$.
+\end{proof}
+
+\paragraph{The purchase.}
+At a small merger with $U_C>\rho$, $\sigma_C>\rho$ or $C=V$, use
+the mixed certificate of Lemma~\ref{lem:mixed} on the temporarily
+split paths and restore the removed edges. Offer only current
+exterior labels. At most $4(r+r_0)$ purchases absorb all omissions.
+Otherwise all children are paths or points by the leaf bound. Use
+the $2(r-1)$ purchase just proved, deferring only unabsorbed irregular
+labels. Also store a list of at most $4L$ current exterior labels
+from the mixed certificate, sufficient to absorb every omission if
+added later. The quotient condition ensures connectivity of $C$.
+
+\begin{lemma}[Certificates after a small merger]\label{lem:smallcert}
+Assume \eqref{eq:asc-cert} at an entry after $j$ bands of the current period.
+After the purchase at a small merger, every cut whose sole purchased crossing is
+an unmarked bridge of the new component satisfies \eqref{eq:asc-cert} with
+$a_{j+1}^\pm$ in place of $a_j^\pm$. The same holds in a component with no
+merger at that level.
+\end{lemma}
+
+\begin{proof}
+Let $a=a_j^+$ if any incoming child is flagged and $a=a_j^-$
+otherwise. The nonterminal exterior incidence of each path is at
+most $2a+2\sigma_v+2I_v$, by subtracting the two terminal bounds
+from all unprocessed incidences. Points have no nonterminals.
+Thus fresh deferred mass is at most $2ra+2U_C\le4La$ in the case
+where deferrals are allowed. A sole unmarked crossing with a fresh
+deferral must split an old child by the quotient guarantee. The same
+cut already had the same unique purchased crossing. Transfer
+\eqref{eq:asc-cert}, adding the coordinates of the fresh crossing
+deferrals to the penalty. This gives at most
+$(a-s)+4La=a_{j+1}^\pm-s$. Without fresh crossing deferrals, transfer
+the earlier certificate unchanged if an old child splits, or use
+the original cut and box if the crossing is new. In the latter
+case no previous label crosses because the old components are
+unsplit. The transfer also applies to a component with no merger
+at that level.
+\end{proof}
+
+\subsection{Large mergers}\label{sec:asc-large}
+
+Apply the local constructions of Sections~\ref{sec:local}
+and~\ref{sec:bank} to one large parent $C$ at a time. Set
+$a=a_j^-$ in a saving merger and $a=a_j^+$ in an ordinary one.
+The flag rule ensures that every eligible terminal admits this
+bound. Temporarily split branching trees as before, but offer
+matching slots only on eligible children. Let $A_C$ consist of
+current labels between terminal blocks of distinct eligible children.
+Set $X=ar+F_C$.
+
+\begin{lemma}[Purchase at a large merger]\label{lem:largepurchase}
+At a large merger $C$ with $r$ children, one can in polynomial time either find
+a violated individual demand or row \eqref{eq:M}, or purchase labels that
+connect the children and restore the temporarily removed edges, using at most
+\begin{align*}
+ N_{\rm ord}&\le2(r-1)+C_0(a^+r+F_C),\\
+ N_{\rm sav}&\le(2-\beta)(r-1)+C_0(a^-r+F_C)
+                              +(2a^-r+2U_C)/t
+\end{align*}
+labels in the ordinary and the saving option, respectively, where $C_0=10^6$.
+No exterior label is reserved and all deferred labels are intrachain. In the
+ordinary option all long intervals are absorbed, and in the saving option long
+deferrals have mass at most $t$ across a surviving one-edge cut of a chain.
+\end{lemma}
+
+\begin{proof}
+\emph{Terminal matching.}
+Excluded children have total exterior incidence at most
+$2\cdot41F_C+2U_C\le84F_C$. The current nonterminal exterior
+incidence on eligible paths is at most
+$Q=2ar+2U_C$. This also bounds the total positive overload $P$
+of candidate degrees above terminal demands. Indeed, in a path,
+each end has unprocessed incidence at least $1-a$ and total
+incidence is at most $2+2\sigma_v+2I_v$. The sum of positive
+excesses above one at the ends is at most $2a+2\sigma_v+2I_v$.
+At a point use demand two. The exterior mass estimate at $C$
+therefore gives
+\[
+ x(A_C)\ge r-1-V_C-84F_C-Q\ge r-90X .
+\]
+
+For an actual terminal use the cut of its leaf block in the working
+quotient, lifted to the original vertices. In \eqref{eq:asc-cert}
+move the crossing reserve and the unprocessed noncandidate
+coordinates into the penalty. For an isolated child use its
+component cut directly, moving only unprocessed noncandidate
+coordinates. These give the individual integral penalties of
+Lemma~\ref{lem:terminal}. Their sum $R$ at the query satisfies
+\[
+ R\le2ar+2F_C+84F_C+Q\le90X .
+\]
+Here $\sum H_v\le2F_C$ pays for current internal and higher
+incidences. The other excluded terminal incidences lead either to
+excluded children or to nonterminals. Lemma~\ref{lem:terminal}
+either produces a violated row \eqref{eq:M} or gives a polynomial
+distribution of physical matchings with marginals at most $x_e$ and
+\[
+ \E |M_{\rm match}|\ge x(A_C)-R-5P/2\ge r-190X .
+\]
+Each outcome is a union of cycles and open chains of paths, allowing
+unused paths. The number of open chains is
+$p=r+r_0-|M_{\rm match}|$, so $\E p\le194X$.
+
+\emph{Choosing the purchase.}
+Use the path and cycle purchase of Section~\ref{sec:local}, including
+the extreme witnesses and its prescribed long-label rule. In the
+ordinary option all long intervals are absorbed. In the saving
+option long deferrals have mass at most $t$ across a surviving
+one-edge cut of a chain, at an additional cost of at most $Q/t$
+labels. All deferred labels are intrachain. No exterior label
+is reserved.
+
+Put $u=10^{-12}$ and let $W'$ be the entire current exterior mass
+on pairs of eligible children admitting complementary choices as
+in Section~\ref{sec:bank}. Every matching two-cycle uses two
+physical labels of such a pair. Thus the expected number $v_2$
+of its vertices, summed over all two-cycles, is at most $W'$.
+If $W'\le(1-u)r$, the saving estimate in \eqref{eq:10} gains at
+least $0.1ur$ in expectation before the open-chain and
+nonterminal errors. The ordinary estimate there applies regardless
+of $W'$.
+
+If $W'>(1-u)r$ in a saving merger, instead apply
+Lemma~\ref{lem:bank}. Its deficit parameter is bounded by
+\[
+ 1+2r+2\sum_v\sigma_v-2W'+\sum_v\sigma_v+r_0
+ \le 1+2ur+7U_C .
+\]
+The pair and triple cuts used in that lemma are proper since $r>L$.
+Incidences leaving the parent contribute to the deficits. The
+high-slack charge is at most $2\sum_v\sigma_v/\rho$.
+The saving before errors is at least
+$(2.5\cdot10^{-7}-3000u)r$.
+
+Taking the cheapest enumerated purchase under the applicable rule gives the
+bounds of the lemma.
+Indeed the open-chain errors in \eqref{eq:10} are at most
+$15\cdot194X$ in expectation, and the remaining additive constants
+fit in $C_0F_C$. Only the nonterminal bound $Q$ is divided by $t$.
+All the constructions connect the children and restore temporarily
+removed edges.
+\end{proof}
+
+\begin{lemma}[Certificates after a large merger]\label{lem:largecert}
+After the purchase at a large merger and the marking of newly eligible reserve
+bridges, every cut whose sole purchased crossing is an unmarked bridge of the
+new component satisfies \eqref{eq:asc-cert} with $a_{j+1}^\pm$ in place of
+$a_j^\pm$, with the sign determined by the outgoing flags. If there is a fresh
+crossing deferral, the new penalty is at most $4\rho$ in the ordinary option and
+$4\rho+t$ in the saving option, without carrying forward any old penalty.
+\end{lemma}
+
+\begin{proof}
+Test \eqref{eq:asc-cert} after marking newly eligible reserve
+bridges. Consider a cut with one unmarked purchased crossing. If
+there is a fresh crossing deferral, we claim a new penalty of at
+most $4\rho$ in the ordinary option and $4\rho+t$ in the saving
+option, without carrying forward any old penalty.
+
+If no old child splits, consecutive crossing deferrals must all
+belong to one bank, between eligible children $v,w$, containing
+the sole purchased connector. Each such pair has its connector
+or else the ends of the removed connector are protected. Other
+long crossing deferrals have total mass at most $t$ in the saving
+option and zero in the ordinary one. On any feasible vector $y$,
+the mass between $v,w$ is at most $1+\sigma_v(y)+\sigma_w(y)$
+by the cut of their union. Use $2\sigma_v(y)+2\sigma_w(y)$
+as penalty, plus the coordinates of the long deferrals. If only
+long deferrals cross, allow the unique purchase one unit by its
+box instead of using a bank.
+
+If an old child splits, the chain containing the deferral must
+split there, since all its connectors are present or have protected
+ends. The end witnesses or doubled end banks rule out an end-child
+split. In an interior child $v$, opposite terminals and therefore
+the two neighbors are on opposite sides. Moving $v$ wholly to
+either side gives proper cuts. Use the shift certificate with
+$2\sigma_v(y)$ and add the crossing nonincident long deferrals.
+No consecutive deferral crosses nonincidently, since its connector
+would cross or its ends would be protected. All earlier labels are
+internal to old components. In particular earlier deferrals outside
+$v$ cannot contribute. The complementary-bank construction leaves
+only consecutive deferrals. These arguments prove the claim.
+
+If there is no fresh crossing deferral and an eligible child $v$
+splits, its two terminals are separated by the old unmarked bridge.
+Each has current exterior mass above $4/5$. No current exterior
+label can cross the cut, since none is a crossing purchase, an
+absorbed crossing, or a fresh crossing deferral. Hence each side
+contains a vertex outside $v$. Shift $v$ and use $2\sigma_v(y)$
+alone. This erases the effect of every incoming flag through an
+eligible child. For an ineligible split child transfer the previous
+penalty, carrying its flags. With no split and no fresh crossing
+deferral the original cut and box suffice. Thus in every case the
+new penalty fits $a_{j+1}^\pm-s$, with the sign determined by the
+outgoing flags.
+\end{proof}
+
+\subsection{Resets, validity and total price}\label{sec:asc-reset}
+
+\paragraph{Resets.}
+At a reset first mark and contract as usual. In the working forest
+choose one original vertex from each leaf block of each nontrivial
+tree. Add the stored list, if still available, of every earlier
+small merger whose component contains any chosen vertex. Use each
+list at most once. The lists contain no reserve labels and only
+eliminate bridges.
+
+\begin{lemma}[Resets]\label{lem:reset}
+After every reset, \eqref{eq:asc-cert} holds with $j=0$.
+\end{lemma}
+
+\begin{proof}
+Fix a surviving cut with a sole unmarked crossing $f$. If there is
+no deferred crossing, its cut and the upper box of $f$ suffice.
+Otherwise consider the latest merger $C$ with a still deferred
+crossing. At its formation $C$ was connected, so $f$ was already
+present there and unmarked. All other components at that time are
+unsplit. Through the later levels a crossing label that was then
+unprocessed can now only be reserve or unprocessed, since a later
+purchase cannot cross, an absorbed label cannot cross, and a
+later deferral would contradict the choice of $C$.
+
+If $C$ was small, then $f$ was already in an old child at that
+merger. Inside the physical component of $f$, each side of $f$
+contains a leaf of the pre-purchase quotient tree. Neither side
+can be contained entirely in $C$, since otherwise a chosen vertex
+would have forced the list purchase, absorbing the deferral.
+Therefore shifting $C$ gives two proper cuts. All labels through
+its formation disappear from the nonincident crossings. Use the
+shift penalty $2\sigma_C(y)$, worth at most $2\rho$ at the query
+since only a nonexceptional small merger can have deferrals.
+
+If $C$ was large, its fresh-deferral tests apply with penalty
+at most $4\rho+t$. For an unflagged component the $t$ term can
+be dropped. Indeed, if a long deferral crossed from a saving
+source whose flag has since stopped, $f$ was already in the
+eligible child at that stopping merger. There was no later
+crossing purchase or crossing deferral, and the two terminal
+incidences at the stopping stage certify proper shifted cuts.
+Use that child's shift certificate instead. In each shift, all
+nonincident crossing labels are unchanged. This proves
+\eqref{eq:asc-cert} at $j=0$ after every reset.
+\end{proof}
+
+\begin{lemma}[Encoding of the terminal rows]\label{lem:encoding}
+The penalties maintained by the procedure are determined by combinatorial tests
+at the query $x$, and these tests remain fixed for every comparison vector $y$.
+The resulting histories have polynomial length, and the rows \eqref{eq:M} have
+polynomial encoding length. Each individual demand can be certified with
+half-integral multipliers on ordinary rows, and each row \eqref{eq:M} arises
+from ordinary rows with multipliers that are multiples of a quarter by rounding
+the right side.
+\end{lemma}
+
+\begin{proof}
+All transfers use physical labels on original cuts. The tests on
+$x$ determine which shifts have proper shores and which labels
+to include. These combinatorial facts remain fixed for a comparison
+vector $y$. In particular no numerical eligibility or flag condition
+is imposed on $y$. A transfer adds explicit coordinate terms to
+the old penalty, and a shift or bank bound replaces it completely.
+The resulting histories have polynomial length and the rows have
+polynomial encoding length. To implement the construction it is
+enough to track the tests on demand for each terminal cut used,
+tracing that same cut backward to the last replacement or initial
+bound. There is no need to enumerate placements of other components.
+
+For completeness the individual demands can also be certified
+with half-integral multipliers on ordinary rows. Use the sole
+purchase's upper box with its cut in the basic case. For a shift
+add half the cut of $v$ to the average of the two moved cuts to
+obtain $y(R)+2\sigma_v(y)\ge1$. In a bank let $P$ denote the
+mass between $v,w$, enlarging the original cut by lower boxes
+if necessary to get $y(R)+P\ge2$ for the remaining terms $R$.
+Use
+\[
+ P=\tfrac12\big(y(\delta v)+y(\delta w)-y(\delta(v\cup w))\big).
+\]
+Adding half the union cut and half of each separate cut gives
+$y(R)+2\sigma_v(y)+2\sigma_w(y)\ge1$. Each penalty by itself
+is nonnegative by ordinary rows. Take half the demands of the
+terminal set in \eqref{eq:M}, half the penalties again, half
+the upper boxes on its selected crossing labels and half the
+lower boxes on the other crossing labels. The left side is
+integral, and rounding the right side gives \eqref{eq:M}.
+The multipliers are multiples of a quarter.
+\end{proof}
+
+\begin{lemma}[Cost of the resets]\label{lem:resetcost}
+The residue class of the reset entries can be chosen in advance so that the
+total price of the reset purchases is at most $10^{-58}z$.
+\end{lemma}
+
+\begin{proof}
+At entry $i$ before a possible reset let $\ell_i$ count leaves
+of nontrivial trees. Summing the incident unprocessed lower
+bounds gives $\ell_i\le3n_i$, even for $k_i=1$. Each leaf witnesses
+at most one earlier component per band. Thus the reset price is
+at most
+\[
+ 4L\ell_i\sum_{j<i} b_j\le 12L b_i n_i/(q-1).
+\]
+Choose in advance the residue class modulo $B$ of reset entries
+minimizing the sum of these deterministic upper bounds. It suffices to check whether an empty class exists and to compare the represented classes. The initial and
+final periods are also of length at most $B$. The total cost is
+bounded by
+\[
+ \frac{12L}{B(q-1)}\sum_i b_i n_i
+ \le\frac{12Lq^2}{B(q-1)^2}z\le10^{-58}z,
+\]
+since $\sum_{i\le j}b_i\le qb_j/(q-1)$ and $b_j\le q c_e$
+for $e\in E_j$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{prop:ascend}]
+The grid is chosen by \cref{lem:grid}. Unless a violated row is found,
+\eqref{eq:asc-cert} holds at every entry by
+\cref{lem:smallcert,lem:largecert,lem:reset}, and the resets cost at most
+$10^{-58}z$ by \cref{lem:resetcost}.
+After the last level the purchased graph is connected. Mark once
+more. An unmarked bridge would violate \eqref{eq:asc-cert}, since
+its reserve is below $s$ and no unprocessed label remains. Every
+marked bridge retains its original reserve witnesses. Contract
+true bridgeless blocks, scale reserve coordinates by $1/s$ and
+clip at one. This covers every fundamental bridge cut to one,
+and cuts meeting two tree edges are already satisfied. Ordinary
+factor-two rounding with the tree installed repairs all bridges
+at price at most $2D/s$.
+
+The baseline $2(r-1)$ sums to $2W$ at the band prices. In band $i$
+there are at most $(d_i+d_{i+1})/\rho+d_i$ exceptional small
+mergers. A merger into the whole graph requires $k_i>1$ and hence
+$d_i\ge1$. Their excess costs at most
+$[4L(2/\rho+1)+16]D$ since $\sum_i b_i d_{i+1}\le D$.
+In large mergers the degree and internal terms cost at most
+$[C_0(1/\rho+1)+2/t]D$. The remaining large-merger errors cost
+at most
+\[
+ (C_0/L+2C_0a^++4a^-/t)W_L\le (\beta/6)W_L,
+\]
+using $r-1\ge L$ and $r\le2(r-1)$. The chosen color saves at
+least $\beta W_L/2$ before these errors. The sum of all
+coefficients of $D$, including final repair, is at most
+$10^{33}/\rho$. This proves \eqref{eq:ordinary-full}.
+\end{proof}
+
+\section{Local constructions for large mergers}\label{sec:local}
+
+We justify the matching and path purchases of Section~\ref{sec:ascend}.
+All counts here are numbers of physical labels in a single band.
+A bank is the set of current labels between a given pair of old components.
+A label is \emph{absorbed} when its ends belong to the same bridgeless block
+of the working quotient. Equivalently, no cut of size at most one separates
+its ends. When an old tree is temporarily split into paths, restoring the
+removed edges preserves absorption.
+
+\subsection{Matching terminal positions}
+
+\begin{lemma}[Loss from odd sets]\label{lem:odd-loss}
+Let $G=(W,E)$ be loopless, with parallel edges allowed, and let $y\ge0$
+satisfy $y(\delta v)\le1$ at every vertex. Suppose $e_v\ge0$ and
+\[
+  2y(E[S])\le |S|-1+\sum_{v\in S}e_v
+  \qquad(S\subseteq W,\ |S|\text{ odd}).
+\]
+There is a polynomially computable distribution of matchings whose
+marginals $w$ satisfy $w\le y$ and
+$w(E)\ge y(E)-\tfrac12\sum_v e_v$.
+\end{lemma}
+
+\begin{proof}
+Maximize $w(E)$ over the matching polytope subject to $w\le y$.
+The dual has nonnegative vertex weights $a_v$, edge weights $b_f$
+and weights $g_S$ on odd sets of size at least three. Its objective
+and constraints are
+\[
+ \min\bigg(\sum_v a_v+\sum_f b_f y_f+
+                \sum_S\frac{|S|-1}{2}g_S\bigg),
+ \qquad
+ a_u+a_v+b_f+\sum_{S\supseteq\{u,v\}}g_S\ge1
+ \quad(f=uv).
+\]
+Among optimal duals first minimize $\sum_S |S|(|W|-|S|)g_S$ and then
+$\sum_S |S|g_S$. The positive odd sets are laminar. Indeed, for two
+intersecting incomparable positive sets $A,B$, decrease both weights by
+their minimum. If the intersection is odd, add that amount to the union
+and intersection. Otherwise add it to each difference and to every
+vertex weight in the intersection. Omit singleton set weights. These
+operations preserve the objective and never decrease edge coverage.
+Per unit moved, the first operation lowers the first potential by at least
+$2|A\setminus B||B\setminus A|$. The second lowers it by at least
+$2|A\cap B||W\setminus(A\cup B)|$ and strictly lowers the tie-breaker.
+
+For a vertex belonging to a positive odd set, the smallest such set
+contains an edge whose dual constraint is tight. Otherwise its set weight
+could be decreased. That edge lies in all the vertex's positive sets,
+so $\sum_{S\ni v}g_S\le1$. Multiply the edge constraints by $y_f$ and
+sum. The degree and odd-set bounds give
+\[
+ y(E)\le \text{dual optimum}
+       +\tfrac12\sum_v e_v\sum_{S\ni v}g_S
+ \le \text{dual optimum}+\tfrac12\sum_v e_v.
+\]
+Use matching-polytope separation to obtain $w$ and decompose it in the
+ordinary matching polytope~\cite{Sch03,GLS88}. The upper bounds $w\le y$
+are required only of the marginals.
+\end{proof}
+
+A nontrivial eligible path has two terminal blocks of demand one.
+An eligible isolate has one terminal block of demand two. Write
+$b_v\in\{1,2\}$ for the demands. Use the actual eligible paths before
+temporarily splitting any other trees. Let $A$ consist of the current
+labels between terminal blocks of distinct eligible components,
+and write $d_v=x(\delta_A v)$. The history in Section~\ref{sec:ascend}
+gives affine penalties $r_v$, nonnegative on the query and nonnegative
+integers on every feasible integral vector $y$, such that
+\[
+                 y(\delta_A v)+r_v(y)\ge b_v.
+\]
+Check these individual inequalities on the query as well.
+
+\begin{lemma}[Terminal rows]\label{lem:M-valid}
+For a set $U$ of terminal blocks and $J\subseteq\delta_A(U)$ with $b(U)+|J|$
+odd, where $b(U)=\sum_{v\in U}b_v$, every feasible integral vector $y$
+satisfies
+\begin{equation}\tag{M}\label{eq:M}
+ y(E_A[U])+y(\delta_A(U)\setminus J)+\sum_{v\in U}r_v(y)
+            \ \ge\ \frac{b(U)-|J|+1}{2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Summing the demands and subtracting the contribution of $J$ bounds twice the
+left hand side below by $b(U)-|J|$. Integrality then gives the displayed
+inequality.
+\end{proof}
+
+\begin{lemma}[Terminal matching]\label{lem:terminal}
+Set $P=\sum_v(d_v-b_v)_+$ and $R=\sum_v r_v(x)$.
+In polynomial time one can either separate an individual demand or
+a row~\eqref{eq:M}, or compute a polynomial-size distribution on sets of
+distinct labels of $A$ using at most $b_v$ incidences at $v$.
+The physical marginals are at most $x_e$ and the expected cardinality
+is at least $x(A)-R-5P/2$.
+\end{lemma}
+
+\begin{proof}
+Trim $x|_A$ to $y\le x|_A$ by decreasing incident coordinates whenever a
+degree exceeds its demand. A decrease removes at least its own amount of
+positive overload, so $y(A)\ge x(A)-P$. Set
+$l_v=d_v-y(\delta_A v)$, giving $\sum_v l_v\le2P$.
+
+Make $b_v$ slots for each terminal block. For each physical label $e=uv$
+make two private vertices $a_e,b_e$, an edge between them, edges from
+$a_e$ to all slots of $u$ and edges from $b_e$ to all slots of $v$.
+Give the middle edge value $1-y_e$ and distribute $y_e$ equally among
+the edges on each of the two sides. In the resulting vector $Y$ the
+private vertices have degree one and the slots have degree at most one.
+Set the error of each private vertex to zero and that of each slot of
+$v$ to
+\[
+                 q_v=\frac{2r_v(x)+(d_v-b_v)_++l_v}{b_v}.
+\]
+The total error is at most $2R+3P$.
+
+We show that every odd set $S$ in this graph has crossing mass at least
+one minus its total error, or yields a violated row. If $S$ splits the
+slots of an isolate $v$, their incident crossing mass alone is
+$y(\delta_A v)/2\ge1-(r_v(x)+l_v)/2$. Otherwise let $U$ consist of
+the terminal blocks whose slots are in $S$. A gadget with terminals
+on the same side and split private vertices contributes at least one.
+In the remaining case let $J$ consist of crossing physical labels
+whose private vertices are split. Then $b(U)+|J|$ is odd, and
+\[
+ Y(\delta S)\ \ge\
+ y(\delta_A(U)\setminus J)+\sum_{e\in J}(1-y_e)
+ \ \ge\ x(\delta_A(U)\setminus J)+\sum_{e\in J}(1-x_e)
+               -\sum_{v\in U}l_v .
+\]
+By~\eqref{eq:M} and $\sum_{v\in U}d_v=2x(E_A[U])+x(\delta_A U)$,
+the last expression is at least $1-\sum_{v\in U}b_v q_v$ unless the
+row fails.
+
+To perform this test, add a dummy root joined to each vertex by an edge
+of capacity equal to that vertex's error. Give every original vertex
+odd-cut parity and give the root odd-cut parity precisely when their
+number is odd. A minimum $T$-cut~\cite{Sch03}, oriented away from the root,
+minimizes the original crossing mass plus the errors of an odd set.
+If this minimum is below one, the preceding derivation identifies the
+violated row. Otherwise the degree bound converts the odd-cut estimates
+into the internal estimates of Lemma~\ref{lem:odd-loss}.
+
+In a matching from that lemma, select $e$ precisely when both private
+vertices are matched outward. Each gadget contributes at most one
+matching edge plus its indicator of selection. Since $Y$ has mass
+$|A|+y(A)$, the expected number of selections is at least
+$y(A)-(2R+3P)/2$. The selection probability of $e$ is at most $y_e$
+by summing the marginals on just one side of the gadget. This also
+prevents two slots from using the same physical label twice.
+\end{proof}
+
+\subsection{Sparse certificates and long intervals}
+
+\begin{lemma}[Mixed certificate]\label{lem:mixed}
+Suppose the working forest consists of $p$ open paths, possibly trivial,
+and $c$ additional isolated vertices, for example contractions of
+matched cycles. Among any labels joining distinct components of the
+forest, one can retain at most $2c+4p$ in polynomial time so that
+every omitted label is absorbed after the additions.
+\end{lemma}
+
+\begin{proof}
+Make a simple graph on the $p+c$ components with one adjacency per
+nonempty bank. Use its vertex-biconnected blocks, treating simple
+bridges as two-vertex blocks and ignoring isolated nodes. In a block
+of $t$ vertices including $r$ open paths we retain at most
+\[
+                   2(t-1)+2\max\{0,r-1\}
+\]
+labels. For a bridge block take witnesses of the two extreme attachment
+positions on every open path. Ensure at least two labels are taken if
+available, and take the sole label otherwise. This costs at most two
+when $r\le1$ and at most four when $r=2$.
+
+For $t\ge3$, designate a label attaining an extreme on some open path
+if $r\ge1$, or any label otherwise. Start with a cycle through that
+adjacency. Until all vertices are included, take a path between two
+distinct current vertices whose nonempty interior is entirely new.
+Such a path exists since each remaining connected component has at least
+two neighbors in the current subgraph by biconnectivity. The construction
+preserves biconnectivity and uses at most $2t-3$ adjacencies, since
+the initial cycle has length at least three and each step uses at most
+twice as many edges as new vertices. Keep a label per adjacency, including
+the designated label, and add witnesses for any missing extremes in
+the original block, at most $2r-1$ more labels for $r\ge1$.
+
+The incidence graph of components and blocks is a forest. Thus
+$\sum(t-1)\le p+c$. Restricting to the open-path nodes and their incident
+blocks gives $\sum\max\{0,r-1\}\le p$, proving the count.
+
+For any open path $P$, after deleting its component node, the neighbors
+from each original incident block still connect to one another without
+$P$. Distinct incident blocks lie in different components after the
+deletion. An edge within $P$ has a bypass exactly when one incident block
+has attachments on both sides, a property preserved by the extremes.
+Every retained exterior label in a block of size at least three lies on
+a cycle after expansion, and in a bridge block with at least two labels
+each has an alternative route through another. The only possible
+remaining exterior bridges are therefore sole labels of simple bridge
+banks, which were bridges in the full graph. Connectivity within each
+original component is preserved. No omitted label can cross a surviving
+bridge, since that label would have bypassed it in the full graph.
+\end{proof}
+
+\begin{lemma}[Long labels]\label{lem:long}
+Let $P$ be a chain of $n\ge1$ disjoint old paths, each possibly trivial,
+traversed end to end and joined by $n-1$ paid connectors. The old paths
+are free. Consider any labels joining nonconsecutive old paths.
+One can keep the chain connected and absorb all these labels with
+at most $2(n-1)$ purchases, including the connectors.
+If all the specified labels meet terminals at both ends, a second
+bound is $(n-1)+9n/10+8$. This bound permits omitting connectors,
+in which case their ends are also in common bridgeless blocks.
+\end{lemma}
+
+\begin{proof}
+Associate to each long label the interval of chain edges between its
+ends. Choose an inclusion-minimal family $H$ covering the union of
+these intervals. Put $h=|H|$. In increasing order of starts, both
+starts and ends strictly increase by noncontainment. No edge belongs
+to three selected intervals, since the middle one would be covered
+by the other two. Each interval contains at least two connectors.
+Thus $2h\le 2(n-1)$, proving the first assertion by keeping the chain
+and adding $H$. Every edge in the union now belongs to a cycle.
+
+For the second assertion first replace each nontrivial old path by one
+free edge. Expand each singleton to a fictitious free edge, with the
+preceding connector at its left end and the following one at its right
+end when present. Assign each long-label incidence at that singleton
+to the end facing the other old path of the label. Choose $H$ anew in
+this expanded model. There are $M=2n-1$ alternating free and paid edges,
+starting and ending with free edges. Each chosen interval has length
+$\ell_j\ge3$. Writing $s_j$ for its first edge position gives
+\[
+                  s_{j+2}\ge s_j+\ell_j+1\qquad (1\le j\le h-2),
+\]
+since otherwise intervals $j$ and $j+2$ overlap or abut and cover the
+middle one. For $h\ge3$ this gives
+\[
+ \sum_{j=1}^{h-2}(\ell_j-3)
+ \le s_{h-1}+s_h-s_1-s_2-4(h-2)\le 2M-4(h-2).
+\]
+If $g$ intervals have length three, it follows that
+$h-g\le4(n-h)+8$, also true for $h\le2$.
+
+The case $n=1$ is immediate. Each length-three interval uses two
+consecutive connectors and the free edge between them. There are $n-2$
+possible starts. Pair successive occupied starts disjointly in each
+maximal consecutive run, leaving at most one unpaired per run.
+There are at most $n-1-g$ runs, so the number $q$ of pairs is at least
+$g-(n-1)/2$. The two fundamental cycles of each pair share precisely
+their common connector and its ends. Delete this connector. Their
+symmetric difference is a cycle containing all the other edges of both
+cycles and both ends of the deleted connector. No other selected interval
+uses this connector, by the depth-two property, so all deletions work
+simultaneously. Each selected interval has all its vertices in a single
+bridgeless block. This proves absorption also for the other given labels
+and for all deleted connectors.
+
+The net number above $n-1$ is at most
+\[
+ h-q\le \min\{h,n/2+4(n-h)+8\}\le 9n/10+8,
+\]
+by distinguishing $h\le9n/10$ and $h>9n/10$. Subdivision restores the
+old paths and preserves the required cycles. Contracting fictitious
+edges preserves the claims by lifting any separating cut to the expanded
+model. All operations take polynomial time.
+\end{proof}
+
+\subsection{Purchasing paths and cycles}\label{subsec:path-purchase}
+
+We now describe the purchase at a large merger once the provisional matching is
+fixed.
+
+\begin{lemma}[Paths and cycles]\label{lem:paths-cycles}
+Let $k$ be the number of children before any temporary splitting, let the
+provisional matching labels give $c$ cycles and $p$ open chains, let $v_2$ be
+the number of old components on two-cycles, and let $Q$ be the bound on
+nonterminal incidence from \cref{sec:ascend}. The purchase constructed in the
+proof absorbs all interchain omissions and leaves every omitted exterior label
+with connected ends. In the ordinary option only labels between consecutive
+children are deferred. If a surviving cut with a sole unmarked crossing
+separates the ends of a deferred long label, it crosses the original chain
+exactly once, and the deferred long mass crossing it is less than $t$ in the
+saving option and zero in the ordinary option. The numbers of purchased labels
+satisfy
+\begin{equation}\label{eq:10}
+ \begin{aligned}
+    N_{\rm ordinary}&\le 2k+14p,\\
+    N_{\rm saving}&\le 2k-0.1(k-v_2)+15p+Q/t.
+ \end{aligned}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Use $k$ for the number of children before any temporary splitting and
+$r_0$ for the number of removed forest edges. Provisional matching
+labels give $c$ cycles and $p$ open chains of old paths, including unused
+paths. Only eligible children participate in the matching. At each
+nontrivial path with two matching incidences they use opposite terminals.
+Thus a cycle gives a bridgeless block after expansion. Contract each
+such cycle and apply Lemma~\ref{lem:mixed} to all current labels joining
+distinct chains or cycle blocks, for at most $2c+4p$ additional labels.
+Restore the removed forest edges.
+
+At each end child of each nontrivial open chain, choose a current label
+to another child in the same chain maximizing the distance of its
+attachment along the end path from the terminal used by its connector.
+The connector itself is an option. Keep this extreme witness if needed.
+A cut splitting this end path at a bridge with no other purchased
+crossing cannot have a fresh deferred crossing. Indeed, the rest of the chain
+is connected on the connector side, the extreme witness reaches every
+possible attachment on the other side, and interchain omissions have
+already been absorbed.
+
+In the ordinary option apply the first part of Lemma~\ref{lem:long}
+to all long labels in each chain. This permits deferring only labels
+between consecutive children. In the saving option apply its second
+part to all long labels joining terminals. For the other long labels,
+use their intervals on the original chain and cover every edge having
+at least $t$ mass in those intervals. At the leftmost remaining
+required edge take an interval reaching farthest right. No interval of
+this collection contains two such witness edges, so at most $Q/t$
+labels are needed, where $Q$ is the upper bound on nonterminal
+incidence from Section~\ref{sec:ascend}. All these intervals belong to
+chains of eligible children.
+
+Make the connector deletions before finalizing purchases. Whenever an
+omitted connector was also a witness, its two ends remain in a common
+bridgeless block. A cut with at most one purchased crossing therefore
+separates no omitted connector. Consequently the mixed certificate
+and the extreme and interval witnesses remain valid. In particular,
+if a surviving cut with a sole unmarked crossing separates the ends
+of a deferred long label, it crosses the original chain exactly once.
+The deferred long mass crossing it is less than $t$ in the saving option
+and zero in the ordinary option. Every omitted exterior label has
+connected ends, as needed to maintain the full prefix components.
+
+Write $o$ for the number of old components on nontrivial open chains,
+$q$ for those on cycles of length at least three, and $v_2$ for those
+on two-cycles. A cycle of length $r$ consumes at most $r+2$ labels
+including its share of the mixed certificate. For $r\ge3$ this saves
+at least $r/3$ against $2r$. On open chains the saving option uses at
+most $1.9o+8p$ labels before the $4p$ for the certificate, $2p$ for
+extremes and $Q/t$ for nonterminal intervals. The ordinary option uses
+at most $2o$ before the certificate and extremes.
+Since $k-p\le o+q+v_2\le k$, the purchase counts satisfy \eqref{eq:10}.
+\end{proof}
+
+\section{Purchases from complementary banks}\label{sec:bank}
+
+We prove the alternative used in the saving option of
+Section~\ref{sec:ascend} when much of the current mass is on pairs
+with complementary choices. Work in a single merger with \(k\ge4\)
+children. Count only current labels between distinct children.
+The argument takes place in the working quotient. An omission is
+\emph{absorbed} if its endpoints lie in one bridgeless block after
+the purchases. Let \(d=\sum_v\sigma_v\) over all children, so that
+\(x(\delta v)=2+2\sigma_v\). Write \(r_0\) for the number of old
+forest edges temporarily removed to split the branching trees into
+paths. Only eligible children, already paths or points before the
+split, can participate in a complementary choice.
+
+A \emph{bank} consists of the current labels between two children.
+It is complementary if both children are eligible and there are two
+distinct labels using opposite terminals at each nontrivial path.
+At a point the two terminal positions coincide. Fix such a pair in
+each complementary bank. Let \(G\) be the simple graph on all \(k\)
+children with these banks as adjacencies. Give each adjacency \(uv\)
+the weight \(w_{uv}\) of \emph{all} current fractional mass in the
+bank, including nonterminal labels. Set
+\[
+ e_v=2+2\sigma_v-w(\delta_G v),\qquad
+ E=1+\sum_v(e_v+\sigma_v)+r_0.
+\]
+
+\begin{lemma}[Pair and triple bounds]\label{lem:pairtriple}
+The deficits $e_v$ are nonnegative. For any two or three children the sum of
+their internal bank weights is at most one or two, respectively, plus the sum
+of their slacks.
+\end{lemma}
+
+\begin{proof}
+The bank weights at $v$ are part of $x(\delta v)=2+2\sigma_v$, so $e_v\ge0$. For
+the second claim, sum the individual cut values of the children and subtract
+the cut of their union, which is proper as \(k\ge4\).
+\end{proof}
+
+\begin{lemma}[Complementary banks]\label{lem:bank}
+For \(0<\rho<1/4\) there is a polynomial-time purchase using at most
+\[
+             (2-2.5\cdot10^{-7})k+1500E+2d/\rho
+\]
+labels. It connects the children. Every omitted current exterior
+label is absorbed or joins consecutive eligible children of an open
+chain in an undoubled bank, with both slacks at most \(\rho\).
+Each nontrivial chain has its first and last banks doubled. At every
+internal nontrivial child the two chain connectors use opposite
+terminals.
+\end{lemma}
+
+\begin{proof}
+\emph{Long cycles.}
+Greedily select vertex-disjoint simple cycles of length at least four
+in \(G\) until none remains on unused vertices. One can try every
+simple three-edge path and test for a return path avoiding its two
+internal vertices. Let \(m\) be the number of selected vertices.
+
+First consider the following purchase. On a selected cycle of length
+\(j\), choose one label on the first bank and propagate the choices
+around the cycle, using opposite terminals at each nontrivial path
+after the initial one. If the last choice conflicts with the first
+at the initial path, buy both options of the last bank. A doubled
+bank places its two entire paths in one bridgeless block, since the
+two labels and the paths form a cycle, possibly a parallel pair.
+In the conflict case the rest of the cycle gives a path between
+vertices of this block. In either case all \(j\) children form one
+bridgeless block for at most \(j+1\) labels.
+
+Contract the selected cycles and double each bank of a spanning
+forest of the contracted graph. All children of every nonsingleton
+component of \(G\) now form a bridgeless block. A chosen cycle saves
+\(2(j-1)-(j+1)\ge j/4\) labels compared with doubling a tree.
+Thus at most \(2k-m/4\) labels have been used. The number of
+components of \(G\) is at most \(1+\sum_v e_v/2\), since for two or
+more components every component cut has mass at least two and its
+crossing mass is counted in the deficits on that component. Contract
+the completed blocks and split the branching trees temporarily.
+Apply the mixed certificate of Section~\ref{sec:local} to all current
+labels between distinct resulting units, then restore the removed
+edges. This costs at most \(4(1+\sum_v e_v/2+r_0)\le4E\) more.
+An exterior label within one unit already lies in a completed block.
+All other omissions are absorbed by the certificate. If
+\(m\ge10^{-6}k\), this proves the bound.
+
+\emph{A path decomposition when \(m<10^{-6}k\).}
+Start afresh. Set aside the \(m\) selected vertices as individual
+paths. In the remaining graph recompute the deficits \(e'_v\)
+using its remaining adjacencies and put
+\[
+ J=1+\sum_{v\ {\rm remaining}}(e'_v+\sigma_v)
+       \le 3E+2m .
+\]
+The increase in deficits is at most the sum of the weighted degrees
+of the removed vertices, at most \(2m+2d\).
+Every remaining cycle is a triangle, and two triangles sharing an edge
+would give a four-cycle. The nontrivial blocks are thus bridges and
+triangles. Form the incidence forest of blocks and articulation
+vertices. Vertices belonging to just one block are private to it.
+
+Let \(\ell\) count the block nodes of degree zero or one in this
+forest. In such a block let \(u\) be its unique articulation, or any
+vertex if it has none, and let \(P\) consist of the other vertices.
+With \(I\) the bank weight incident to \(u\) in this block, we claim
+\[
+                 1\le \sigma_u+\sum_{v\in P} e'_v,\qquad
+                 I\ge 2-\sum_{v\in P}e'_v .
+\]
+For a bridge this follows from \(w_{uv}=2+2\sigma_v-e'_v\)
+and the pair bound. For a triangle with \(P=\{v,w\}\), put
+\(s'=\sigma_v+\sigma_w\) and \(e'=e'_v+e'_w\). Then
+\[
+ I=4+2s'-e'-2w_{vw}\ge 2-e',\qquad
+ I+w_{vw}\ge3+s'-e' .
+\]
+The triple bound gives the first claim. Choose one leaf block at
+each articulation having any, and every degree-zero block. Their
+vertex sets are disjoint, so there are at most \(J\) such choices.
+If \(u\) is incident to \(a_u\ge1\) leaf blocks, summing the bound
+on \(I\) and using the upper degree \(2+2\sigma_u\) yields
+\[
+ a_u-1\le\sigma_u+
+             \tfrac12\sum_{v\ {\rm private\ in\ those\ blocks}}e'_v .
+\]
+Thus there are at most \(J\) further leaf blocks and \(\ell\le2J\).
+
+The sum of degrees of nodes of degree at least three in this forest
+is at most \(3\ell\) by the tree degree identity. Remove all edges
+of blocks whose block degree differs from two or that touch a
+branching articulation. There are at most \(5\ell\) such blocks.
+In each surviving triangle remove the edge between its two
+articulations. The graph is now a union of paths. Initially there were
+at most \(\ell\) nontrivial components and at most \(J\) isolates.
+Removing whole blocks deletes at most \(15\ell\) edges and deleting
+the triangle edges leaves their blocks connected. Including the
+\(m\) paths set aside and the temporary splits, the path count is
+\[
+              p\le16\ell+J+m+r_0\le 250(E+m).
+\]
+Removing a bank in this calculation never deletes a physical
+candidate. On each remaining path of adjacencies buy one of the
+fixed options per bank, propagating opposite terminal choices at
+the internal children. This produces \(p\) open chains, including
+single units, with at most \(k\) connectors. Apply the mixed
+certificate of Section~\ref{sec:local} to all current exterior labels
+between distinct chains for at most \(4p\) purchases. Restore the
+temporarily removed edges. All interchain omissions are absorbed
+and the chains remain available as paths in the purchased graph.
+
+\emph{Two ways of protecting the chains.}
+Within a chain index the children in order. A triple of consecutive
+children is available if a current label joins a child strictly
+before its middle child to a child strictly after that middle child.
+The witnessing label may use any attachment positions. Take a
+maximal collection of vertex-disjoint available triples across the
+chains and let \(a\) be its size.
+
+In the first option buy one witness per chosen triple. Double all
+banks except the two boundary banks of each chosen triple, and in
+any case double the first and last bank of each nontrivial chain.
+Here doubling buys the fixed option other than the connector already
+present. Each witness together with the original chain covers both
+boundary connectors and the entire middle path by a cycle. Every
+other child of a nontrivial chain touches a doubled bank, since
+distinct chosen triples are disjoint. Consequently every such chain
+lies in one bridgeless block. A witness shared by several triples
+need be bought only once. The total is at most
+\(2k-a+6p\), including the certificate and the end banks.
+
+In the second option double every bank position spanned by some
+current intrachain label joining nonconsecutive children. There are
+at most \(6a\) such positions. Each belongs to an available triple
+witnessed by the same label, and each available triple intersects a
+chosen one. All triples meeting a fixed chosen triple use at most
+six boundary positions in total. Also double the neighboring banks
+of each of these positions when present, the two end banks of each
+nontrivial chain and all chain banks incident to a vertex with
+\(\sigma_v>\rho\). The total is at most
+\(k+18a+6p+2d/\rho\). Every nonconsecutive label now has both ends
+in one bridgeless block, as all banks along its span are doubled.
+The only possible deferrals are in undoubled consecutive banks of
+the asserted type. The construction leaves all original connectors
+in place, so it preserves the interchain certificate.
+
+Both options connect the children because every omitted exterior
+label has connected ends and the full exterior graph on children
+is connected. Taking the cheaper option and using
+\(\min\{2k-a,k+18a\}\le(2-1/19)k\) gives the result, since
+\(6p\le1500E+0.0015k\) in this case.
+\end{proof}
+
+\section{Cycle assembly across a frontier}\label{sec:frontier}
+
+We give the second rounding procedure. Its advantage is that it pays for
+a cycle only once when the children of a cluster all have two exits.
+The algorithm must allow the clusters where this fails to be unknown.
+
+Let the positive grid prices $d_e$ have successive distinct values in
+ratio at least $q$, where $1<q\le 2$. Assume the free graph is
+disconnected. Form the hierarchy of distinct connected components as
+edges are inserted in increasing order of price, inserting a whole
+price class at once. Include all individual vertices as leaves.
+Let $p_A$ be a cluster's first price (zero for a leaf), $b_A$ its number
+of children, and $a(e)$ the least common ancestor of the ends of $e$.
+Write
+\[
+ W=\sum_{A\text{ internal}}p_A(b_A-1),\qquad
+ W_L=\sum_{A:\,b_A>L}p_A(b_A-1),\qquad
+ D_d(y)=d^\top y-W,\qquad \lambda=\frac{10^7 L}{q-1}.
+\]
+Here $W$ is the grid MST price and $L\ge2$ is a fixed integer.
+
+\begin{proposition}[Price inequality from cycle assembly]\label{prop:frontier}
+There is a deterministic polynomial-time algorithm producing a physical
+solution $H$ such that the following linear inequality holds for the
+incidence vector $y$ of every feasible integral solution with the free
+edges installed.
+\begin{equation}
+ d(H)\le d^\top y+10^4W_L+2\lambda D_d(y).\tag{H}\label{eq:H}
+\end{equation}
+Thus at a query $x$ one either obtains this bound with $y=x$ or
+separates the displayed row.
+\end{proposition}
+
+\subsection{States and the local bound}
+
+Use an auxiliary boxed cut vector $u$, fixed throughout the construction.
+For disjoint vertex sets $X,Y$ let $u(X,Y)$ denote the mass joining them.
+
+\begin{definition}[States]\label{def:state}
+A proper nonsingleton cluster $C$ may have a state if
+$u(\delta C)\le 2.01$. Specify two distinct physical labels leaving $C$.
+The state stores a connected purchase internal to $C$ which becomes
+bridgeless upon adding one virtual edge between the two inside endpoints.
+The virtual edge may be a loop. The price excludes the two specified
+exits. At the root $V$ there is no virtual edge and the purchase must
+itself be connected and bridgeless. Singletons need no internal purchase.
+\end{definition}
+
+Compute the states from the leaves upwards.
+
+\begin{definition}[Frontiers]\label{def:frontier}
+A \emph{frontier} of $C$ partitions it into proper descendant clusters.
+A nonsingleton member $F$ must have an available state whose two
+exits are internal to $C$ or among the prescribed exits of $C$.
+It cannot contain both ends of the virtual edge of $C$. Let $g_F$ be
+the least stored state price plus the prices of its two witnessing
+exits insofar as they are internal to $C$. Disallow the stop if there is
+no such state. Put $g_F=0$ at singletons. Write $Q(\mathcal F)$ for
+the physical labels joining distinct members of a frontier $\mathcal F$
+inside $C$, and $z_Q=\sum_{e\in Q(\mathcal F)} d_e u_e$.
+\end{definition}
+
+\begin{lemma}[Selecting and joining a frontier]\label{lem:frontierlocal}
+For a fixed state of $C$, a polynomial procedure obtains a valid purchase
+of cost at most
+\begin{equation}
+ \sum_{F\in\mathcal F} g_F+2500 z_Q+2500d(B)\tag{F}\label{eq:F}
+\end{equation}
+for every admissible frontier and every $B\subseteq Q(\mathcal F)$ for
+which the quotient on the members, using $B$ and the virtual edge
+when present, is connected and bridgeless and stays connected after
+deletion of any nonsingleton member. Neither $B$ nor the frontier is
+given. If no construction is found the state may be left unavailable.
+\end{lemma}
+
+\begin{proof}
+\emph{Detecting cuts that need a bypass.}
+For this calculation alone, subdivide every physical label $f$ internal
+to $C$ with $u_f\ge0.98$ by a vertex $v_f$, giving both halves value
+$u_f$. Attach $v_f$ to the hierarchy as an extra leaf at $a(f)$.
+An original cluster contains $v_f$ exactly when it contains both
+ends of $f$, so its cut value is unchanged. Every nontrivial cut in
+the expanded graph has value at least $1.96$. A cut splitting original
+vertices retains at least its original capacity. Every other
+nontrivial cut separates both halves of some subdivided label.
+Continue to write $u$ for the expanded capacities, $C$ for the expanded
+cluster and $D$ for its exterior. The virtual edge has no capacity
+in these calculations.
+
+For a possible nonsingleton member $F$ or an extra leaf $F=\{v_f\}$,
+call a partition $S,T$ of $C\setminus F$ into two nonempty parts
+\emph{deficient} if $u(S,T)<0.01$. There is at most one such
+unordered partition. Two different ones would refine into at least
+three nonempty cells. Their cut values sum to at least $3\cdot1.96$,
+yet to at most $u(\delta C)+u(\delta F)+4\cdot0.01\le4.06$.
+A minimum cut finds the partition if it exists.
+
+A deficient partition has the bounds
+\begin{equation}\label{eq:frontiersides}
+ u(F,D)\le0.2,\qquad
+ 0.85\le u(S,D),u(T,D)\le1.25,\qquad
+ u(\delta S),u(\delta T)\le2.4 .
+\end{equation}
+Indeed, the sum of the two shore cuts is
+$u(\delta C)+u(\delta F)-2u(F,D)+2u(S,T)$, giving the first and
+last bounds. The cuts of $S$ and $S\cup F$ sum to
+$2u(S,D)+u(\delta F)+2u(S,T)$. This gives the lower bound,
+and the lower bound on the opposite shore gives the upper bound.
+Both shores contain original vertices, and at the root no
+deficiencies exist.
+
+At a selected deficient member require a physical edge from $S$ to $T$
+on its original endpoints, unless the virtual edge already crosses.
+Such an edge is called a bypass. At $\{v_f\}$ exclude $f$ itself.
+No other subdivided label can be a bypass, since one half would
+contribute at least $0.98$ to the deficient cut. No disjoint candidate
+member can straddle these shores. A nonsingleton $H$ doing so would
+have $u(\delta H)\ge 2\cdot1.96-2\cdot0.01$ by the cuts on its two parts.
+
+\emph{Ordering the possible demands.}
+Enumerate the set of physical frontier members $H$ with
+$u(H,D)\ge0.8$. There are at most two because $u(\delta C)\le2.01$.
+Force each guessed member, remove all its descendants including extra
+leaves, and forbid stopping at its strict ancestors or at other members
+with this much exterior mass. Discard inconsistent guesses, including
+a forbidden singleton that would have to be selected. Members that
+cannot be selected may still be expanded.
+
+A selectable strict ancestor $F\subsetneq C$ of a deficient candidate
+$G$ is itself deficient. In fact $u(F,D)<0.8$, so neither shore at
+$G$ is swallowed by $F$, by \eqref{eq:frontiersides}. Removing $F$
+from both shores gives the unique deficient partition at $F$.
+
+For an antichain of deficient candidates consider two members $F,G$.
+Orient their shores so $G\subseteq T_F$ and $F\subseteq S_G$.
+Then $S_F\subsetneq S_G$ and $T_G\subsetneq T_F$. Otherwise
+$X=S_F\cap T_G$ would be nonempty and
+$u(X,C\setminus X)\le u(S_F,T_F)+u(S_G,T_G)$, since $X$ is
+disjoint from $F,G$ and the latter two sets are on opposite inward
+shores. This gives $u(\delta X)\le1.25+0.02<1.96$.
+Strictness follows from $F\subseteq S_G$ and $G\subseteq T_F$.
+
+Consequently such an antichain admits a linear order with earlier
+members on the left shore and later members on the right. To prove
+this, take a member with a largest shore by cardinality and orient this
+shore to the right. Its left shore contains no other member, since the
+opposite member would have a still larger shore by strict containment.
+Place this member first and orient all other left shores to contain it.
+For two further members, their left shores cannot both face away
+from one another, since the two outward shores would be disjoint.
+If both faced toward one another, their right shores and the first
+member's left shore would be pairwise disjoint. They would send at least
+$3\cdot0.85$ to $D$, which is impossible. The left shores are therefore
+strictly ordered by inclusion.
+
+Apply this order to the inclusion-minimal deficient candidates, including
+the extra leaves. The minimal deficient descendants of a selectable
+cluster form a consecutive block. Otherwise an intervening outside
+candidate would split that cluster across its shores. Suppress internal
+nodes where stopping is forbidden, retaining $C$ as the root. Order the
+children of each remaining node by their blocks, inserting children
+without blocks arbitrarily. This order works simultaneously for every
+frontier consistent with the guess. Indeed choose a minimal deficient
+descendant as representative of each selected deficient member, allowing
+the member itself. The ancestor property puts its two shores on opposite
+sides of its representative. A member between two others thus separates
+them. The claim is vacuous for at most two members.
+
+In this order the partitions bypassed by any fixed physical label are
+consecutive. For three in order, the two outward shores at the first
+and last are disjoint and are contained in opposite shores at the
+middle, by the pairwise containment. A label bypassing both outer
+partitions therefore bypasses the middle one. The assertion persists
+after deleting the demands already met by the virtual edge.
+
+\emph{Optimizing the frontier.}
+A traversal remembers the last bypass label or an empty symbol.
+At a stop, pay $g_F$. At a demand, choose a bypass label and pay
+$2500$ times its price if the label changes. With no demand, leave the
+symbol unchanged. The initial symbol is empty. Each selected extra leaf
+is a stop of price zero and tests its own demand. For any comparison
+$B$ in the lemma, the nonsingleton demands are met by its vertex-deletion
+condition. At an extra leaf $v_f$ use the edge-deletion condition on $f$
+if $f\in B$. If $f\notin B$, connectivity suffices. For each demand
+the other frontier members lie wholly on one side or the other and
+both shores contain original vertices. Starting at the first uncovered
+demand, choose a bypass from $B$ and retain it as long as it works.
+Consecutiveness charges each such label at most once.
+
+At each hierarchy node store the minimum costs indexed by the incoming
+and outgoing symbol. One may stop or combine the child tables in order,
+minimizing over intermediate symbols. Expansion also pays $2500$ times
+the fractional price of the original labels whose least common ancestor
+is the expanded node. A suppressed internal node contributes that
+charge to expansion at its nearest remaining ancestor. This counts
+exactly $2500z_Q$. A forced node must stop, $C$ must expand, and
+leaves must stop. A bypass always joins different physical frontier
+members by the no-straddling property. The minimum over all guesses
+and final symbols is therefore at most \eqref{eq:F}, in polynomial time.
+
+\emph{Rounding the physical quotient.}
+Drop the extra leaves. Install the selected bypasses and the virtual edge
+when present. For any cut after deletion of a nonsingleton member,
+either an installed edge crosses or the original mass of the remaining
+crossing edges is at least $0.01$. Otherwise lift the cut to a deficient
+partition in the expanded graph. Put a subdivision vertex incident to
+the deleted member with its surviving endpoint, and any other remaining
+subdivision vertex with one of its endpoints. This realizes the same
+cut mass, contradicting the selected bypass. Without deletion, any cut
+$S,T$ of the quotient has original mass at least $0.995$, since
+$2u(S,T)+u(\delta C)\ge4$ on the original vertices.
+
+First ensure ordinary two-edge connectivity on the quotient.
+Use value one on installed labels and $\min(1,200u_e)$ on other labels.
+A cut with zero or at least two unit crossings has value at least two.
+With exactly one unit crossing, a virtual crossing leaves the full
+original mass. For a physical crossing $f$ with $u_f<0.98$, the
+remaining mass exceeds $0.01$. Otherwise $v_f$ was processed since
+$f$ joins distinct selected members. Remaining mass below $0.01$
+would give a deficient partition at $v_f$ by lifting the cut after
+removing that subdivision vertex. Its bypass supplies a second installed
+crossing. This proves feasibility. The ordinary factor-two packing
+bound costs at most $400z_Q$ with installed edges free.
+
+Next ensure connectivity after deleting any nonsingleton member.
+For two physical members this is automatic. Otherwise split each
+singleton member into two copies joined by a free edge and replicate
+each incident label at all possible pairs of available copies. Leave
+nonsingleton members as single vertices. Assign value one to each new
+free edge and each copy of an installed label. Assign $200u_e$ to
+the other copies. Merge parallel edges using a cheapest representative
+at the current prices, adding their values and capping the sum at one.
+
+Each cut after one vertex deletion has value at least one.
+A cut splitting a surviving pair contains its free edge. Otherwise the
+previous cut tests apply, since deleting just one copy never removes
+its original vertex. Before capping or merging, every such cut contains
+a free or installed edge or has value at least two. To verify the ordinary
+two-unit cut constraints after capping, it remains to consider cuts with
+at most one unit crossing. If there is one, delete one endpoint on a
+side with at least two vertices. The residual cut contributes at least
+one in addition to that crossing. If there is none, deleting any vertex
+on a side of size at least two leaves a cut with no truncation and no
+installed crossing, and hence at least two units.
+
+These checks give the set-pair relaxation on the expanded vertex set
+$V'$. For disjoint nonempty shores $S,T$ it requires crossing value at
+least $2-|V'\setminus(S\cup T)|$. The factor-two iterative rounding
+theorem of Fleischer, Jain and Williamson~\cite{FJW06} for vertex
+requirements at most two thus costs at most
+$2\cdot4\cdot200 z_Q=1600z_Q$. Project the copies onto their physical
+labels, buying each at most once. Connectivity after any required vertex
+deletion is preserved by projection. The first purchase separately
+guarantees physical edge redundancy. The combined rounding cost is at
+most $2000z_Q$, covered by the fractional term of \eqref{eq:F}.
+
+\emph{Expanding the members.}
+Add the stored internal purchases and their witnessing labels within
+$C$. A failure between members is handled by the bridgeless quotient.
+For a failure inside a nonsingleton member $F$, its two designated
+exits can be joined outside $F$ via connectivity after deleting $F$
+in the quotient and the connected internal purchases of the others.
+If one exit is prescribed at $C$, use the virtual edge of $C$ in
+its place. The prohibition on a nonsingleton member containing both
+virtual endpoints ensures that at most one such substitution is
+needed. This supplies the path represented by the virtual edge of $F$.
+Finally the purchase inside $C$ is connected even without its own
+virtual edge, since deleting that edge leaves the quotient connected.
+This proves the lemma.
+\end{proof}
+
+\subsection{Comparison with an integral solution}
+
+\begin{proof}[Proof of Proposition~\ref{prop:frontier}]
+For a boxed cut vector $y$, put $s_A(y)=y(\delta A)/2-1$ on proper
+nodes and $s_V(y)=-1$. The mass joining distinct children of $A$ is
+$b_A-1+\sum_{U\text{ child of }A}s_U(y)-s_A(y)$.
+Consequently
+\begin{equation}\label{eq:frontierK}
+ D_d(y)=p_V+
+ \sum_{A\ne V}(p_{\mathrm{par}(A)}-p_A)s_A(y)
+ +\sum_e(d_e-p_{a(e)})y_e .
+\end{equation}
+All terms are nonnegative. Further,
+$p_{\mathrm{par}(A)}\le 2(p_{\mathrm{par}(A)}-p_A)/(q-1)$ by grid spacing.
+
+Choose $u$ as an ordinary boxed cut optimum at prices $d$, using fixed
+deterministic tie breaking. Compute the states from the leaves upwards.
+At each state try Lemma~\ref{lem:frontierlocal}. For arity at most $L$
+also enumerate up to $b_C$ physical interchild labels which, together
+with the virtual edge when present, form a connected degree-two graph
+on the children. Allow a two-edge cycle but no virtual loop. Each child
+must admit the two specified incident labels, interpreting the ends of
+the virtual edge as the corresponding distinct physical exits of $C$.
+The cycle connects the children and supplies the bypass required after
+an internal failure. Pay for the interchild labels once, plus the child
+state prices. Keep the cheapest construction. Enumeration is polynomial
+for fixed $L$.
+
+Fix a feasible integral solution $O$ including all free labels. Identify it
+with its incidence vector when evaluating a linear form. Call a proper
+cluster good if $|O\cap\delta A|=2$ and $u(\delta A)\le2.01$, and bad
+otherwise. Process the root as good. The interior of a good cluster
+is connected in $O$, since each internal component needs at least two
+exits. It is bridgeless after the virtual edge between its exits is added,
+by contracting the exterior and suppressing the resulting degree-two
+vertex.
+
+Compare at each good node with the state specified by $O$. At arity
+at most $L$ with all children good, the quotient of $O$ with the
+virtual edge is a cycle, so exact assembly applies. Otherwise descend
+to the first good proper descendants on each path, stopping also at
+all remaining singleton leaves. This is an admissible comparison
+frontier. A nonsingleton member cannot contain both virtual endpoints,
+since those two exits would exhaust its degree and disconnect it from
+the rest of the interior of $C$. Contracting the members in $O$ inside
+$C$ with its virtual edge yields a bridgeless connected graph. Its
+nonsingleton members have degree two, so deleting any one leaves the
+others connected. Thus $O\cap Q(\mathcal F)$ is a valid comparison in
+\eqref{eq:F}. Each of its labels is charged as an exit at most twice.
+The price above the recursive state costs is at most
+$2500z_Q+2502d(O\cap Q)$. This comparison also proves inductively
+that every required state, including the root, is available.
+
+Across the recursion these sets $Q$ are disjoint. Their labels have
+least common ancestors in the family $\mathcal A$ of internal nodes
+which are bad, have an immediate bad child, or have arity greater than
+$L$. Indeed at each frontier call the top node has a bad child or
+large arity, and the intervening nodes are bad. Write
+$P=\sum_{A\in\mathcal A}p_A(b_A-1)$. A bad node $U$ has
+$s_U(u)+s_U(O)\ge1/200$. Contributions at $U$ and its parent from
+arities at most $L$ sum to at most $2L p_{\mathrm{par}(U)}$.
+Charging these to \eqref{eq:frontierK} gives
+\[
+ P\le W_L+\frac{800L}{q-1}\bigl(D_d(u)+D_d(O)\bigr).
+\]
+For $y=u$ or $O$, the price at least common ancestors in $\mathcal A$
+is bounded by
+\[
+ \sum_{e:\,a(e)\in\mathcal A}d_e y_e
+ \le P+p_V+\sum_{U\ne V}p_{\mathrm{par}(U)}s_U(y)
+       +\sum_e(d_e-p_{a(e)})y_e
+ \le P+\frac{2D_d(y)}{q-1}.
+\]
+Combining the charges and using the stated $\lambda$ yields
+\[
+ d(H)\le d(O)+10^4 W_L+\lambda\bigl(D_d(u)+D_d(O)\bigr).
+\]
+Here the coefficient of $W_L$ before rounding up is at most $2500+2502=5002$. The coefficient of $D_d(u)+D_d(O)$ is at most
+\[
+ \frac{5002\cdot800L+5004}{q-1}\le\lambda .
+\]
+Since $D_d(u)\le D_d(O)$, this proves \eqref{eq:H}. The construction
+of $H$ was independent of $O$ and of the query where the inequality
+is tested.
+\end{proof}
+
+% ===========================================================================
+\section{Proofs of the main theorems}\label{sec:combine}
+% ===========================================================================
+
+\subsection{Rounding near the spanning tree bound}\label{sec:proof-nearmst}
+
+\begin{proof}[Proof of \cref{thm:nearmst}]
+We first verify \eqref{eq:P}. At admissible prices $d$ put $z_d=d^\top x$. When the free graph is connected, $M(d)=0$ and ordinary rounding suffices. Otherwise choose the grid of Proposition~\ref{prop:ascend}, using $d$ as its local prices. Write $D$ here for its sum of weighted mass excesses. The grid satisfies
+\[
+ D\le10^{41}(z_d-M(d)),\qquad W\le qz_d .
+\]
+When $W_L\ge10^{-20}z_d$, the ascending procedure either separates or, by \eqref{eq:ordinary-full}, costs at most
+\begin{align*}
+ &(2q-10^{-34}/3+10^{-58})z_d+(10^{74}/\rho)(z_d-M(d))\\
+ &\hspace{35mm}\le(2-g)z_d+C_*(z_d-M(d)).
+\end{align*}
+Otherwise round up to the upper grid prices $d'$ and put $z'=(d')^\top x$. With $b_0=0$, telescoping gives
+\[
+ z'\le qz_d,\qquad 0\le z'-W=\sum_i(b_i-b_{i-1})d_i\le D.
+\]
+Use Proposition~\ref{prop:frontier} at $d'$, with $\lambda=10^7 L/(q-1)=10^{77}$. Its inequality \eqref{eq:H} either separates or gives cost at most
+\[
+ z'+10^4W_L+2\lambda(z'-W)
+       \le (q+10^{-16})z_d+2\cdot10^{118}(z_d-M(d)).
+\]
+This too implies \eqref{eq:P} since $\rho\le10^{-105}$ and $d\le d'$. This is the only use of the local near-MST constructions in the reduction.
+\end{proof}
+
+\subsection{Rounding at a single guide}\label{sec:oracle}
+
+\begin{lemma}[Rounding oracle]\label{lem:oracle}
+Let $x$ be an ordinary guide of positive cost $z=c^\top x$. In polynomial time,
+\cref{alg:guide} returns either a feasible solution $H$ with
+$c(H)\le(2-\eps)z$ or an inequality valid for $P_\diamond$ that is violated
+by~$x$.
+\end{lemma}
+
+\begin{proof}
+Take $h=\kappa$ in Proposition~\ref{prop:reduce}. In the price outcome apply \eqref{eq:P} to $\price$ at the same $x$. A returned solution satisfies
+\begin{align*}
+ c(H)&\le\price(H)\le (2-g)\price^\top x+C_*(\price^\top x-M(\price))\\
+ &\le\bigl((2-g)(1+2h)+3C_*h\bigr)z
+ \le (2-g/2)z\le(2-\eps)z .
+\end{align*}
+The penultimate inequality uses $C_*h=10^{-37}$ and $g=10^{-35}$. The repricing step only needs this additive form of \eqref{eq:P}. Indeed \eqref{eq:lift} gives $\price^\top x-M(\price)\le3hz$, which is all the margin required here. Every possible return is now either a solution within the target or a violated inequality valid on $P_\diamond$.
+\end{proof}
+
+\Cref{alg:guide} lists the complete order of the tests at a query of positive
+cost. In each step it stops as soon as a solution meeting the target or a
+violated inequality is obtained.
+
+\begin{algorithm}[t]
+\caption{Rounding at an ordinary guide $x$ with $z=c^\top x>0$}\label{alg:guide}
+\begin{algorithmic}[1]
+\State Choose one root. Compute the distribution of Lemma~\ref{lem:packing} and a minimum-cost packing. Test its projection using the directed cost bound.
+\State Perform the moves of Section~\ref{sec:exchange}. If the terminal packing has $m_D\le(1-a)z$, apply Lemma~\ref{lem:cheap} with no additional paid labels.
+\State Otherwise run the $m+1$ scans of Section~\ref{sec:prices}. If the enlarged graph has an MST of cost at most $(1-h)z$, apply Lemma~\ref{lem:cheap} using the extra labels. In the remaining case compute $\price$ from that MST.
+\State With these prices choose the grid of Proposition~\ref{prop:ascend}. Use the ascending purchase if $W_L\ge10^{-20}\price^\top x$ and the cycle assembly of Proposition~\ref{prop:frontier} otherwise. Use the upper grid prices for cycle assembly.
+\end{algorithmic}
+\end{algorithm}
+
+For every solution returned, lift the physical labels to their original endpoints and restore the free edges. All choices of a matching or a packing from a distribution use an explicit polynomial list. The integrations bound costs and counts. Comparisons in the algorithm itself use rational arithmetic.
+
+\subsection{Exact objective search}\label{sec:search}
+
+\begin{proof}[Proof of \cref{thm:main}]
+We now convert this procedure into a guarantee for the instance. Let $d_0$ be a common positive integer denominator of the input prices, for example their denominator product, and put $C=d_0c$. We use $C$ only in the budget comparisons, keeping the relaxation and its grid phases fixed at the original prices. For integer $j>0$, test whether there is $x\in P_\diamond$ such that
+\[
+              (2-\eps)C^\top x<j .
+\]
+To implement this strict test, homogenize with variables $v=\lambda x$, $\lambda\ge1$. Replace each row $a^\top x\ge b$ by $a^\top v\ge b\lambda$, and require $(2-\eps)C^\top v\le j\lambda-1$. Any strict witness permits a sufficiently large $\lambda$, and conversely division by $\lambda$ gives a strict witness.
+
+Run exact rational feasibility with the usual lower-dimensional case~\cite[Chapter 6]{GLS88}. Check $\lambda$, the budget, the boxes, installed edges and the ordinary cuts first. Then apply the procedure to $x=v/\lambda$. Either homogenize the returned violated row or stop with an actual solution satisfying $C(H)<j$. This is sufficient because until success every answer is a correct separation of the queried point from the full feasible set. A nonempty system forces success. The rational feasibility theorem applies with a polynomial bound on row encoding length, including for the homogenized system. Equivalently one can intersect with a box of exponential radius and polynomial bit length from the usual small-solution bound. The thin-set ratios use sums of input prices, histories have polynomial length, and the grid exponents and the coefficients of the computed price inequalities have polynomial bit length for the fixed constants.
+
+Let $j_*=\lfloor(2-\eps)d_0z_\diamond\rfloor+1$. Every test with $j\ge j_*$ succeeds, as an optimum of $P_\diamond$ supplies a strict witness at each such budget. Start with lower endpoint zero and successful upper endpoint $2C(E)+1$, retaining a solution at the upper endpoint. Bisect, moving the upper endpoint on success and the lower on failure. The lower endpoint remains strictly below $j_*$ even if there are early successes at smaller budgets. When the endpoints differ by one, the upper endpoint is at most $j_*$. Integrality of $C(H)$ yields
+\[
+ c(H)\le\frac{j_*-1}{d_0}\le(2-\eps)z_\diamond .
+\]
+All iteration counts are polynomial in the input length for the fixed constants.
+\end{proof}
+
+% ===========================================================================
+\section{Concluding remarks}\label{sec:conclusion}
+% ===========================================================================
+
+We showed that the factor~$2$ for weighted $2$-ECSS, equivalently for weighted
+forest augmentation, can be beaten for arbitrary nonnegative costs, relative to
+the strengthened relaxation $P_\diamond$. The proof separates two tasks.
+\Cref{thm:reduce} raises the costs at a fixed fractional solution until it is
+close to the spanning tree bound, and \cref{thm:nearmst} rounds at such prices.
+Several questions remain.
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item The margin $\eps$ is astronomically small. Most of the loss comes from
+  the growth of the penalties in the ascending procedure, which forces the
+  constants $t$, $\rho$ and $\kappa$ in~\eqref{eq:constants} to be doubly
+  exponentially small. A rounding of near-spanning-tree instances with a more
+  economical certificate invariant could improve $\eps$ dramatically.
+\item Our guarantee is relative to $P_\diamond$, which contains inequalities
+  generated at all admissible repricings. What is the integrality gap of the
+  cut relaxation, or of its $\{0,\frac12\}$-Chv\'atal--Gomory closure, for
+  weighted $2$-ECSS?
+\item The repricing of \cref{thm:reduce} and the simultaneous rank bound of
+  \cref{lem:rank} do not depend on the near-spanning-tree rounding. They may be
+  useful for other network design problems in which arborescence packings give
+  factor~$2$.
+\end{itemize}
+
+\bibliographystyle{alphaurl}
+\bibliography{weighted-2ecss-paper}
+
+\appendix
+
+% ===========================================================================
+\section{A finite check of the exchange lemma}\label{app:check}
+% ===========================================================================
+
+As a separate check of Lemma~\ref{lem:rank}, enumerate rooted packings on $K_4$, on $K_4$ with extra copies of two disjoint edges, and on $K_5$. Fix root zero, and take the duplicated pairs to be $\{0,3\}$ and $\{1,2\}$. For a pair of packings, restrict the degree equations and their common tight internal-set rows to the coordinates of the symmetric difference. The pair is adjacent precisely when this matrix has nullity one, because the other coordinates are fixed by their boxes on the minimal face. The ranks were evaluated by fraction-free elimination with exact integer checks. For each adjacent pair in both orders and each subset of the physical labels declared cheap, construct the bridges in the proof and test both inequalities.
+\[
+\begin{array}{lrrr}
+\toprule
+ \text{Graph} & \text{Packings} & \text{Adjacent pairs} & \text{Ordered tests}\\
+\midrule
+ K_4&20&72&9{,}216\\
+ K_4\text{ with two extra labels}&128&1{,}030&527{,}360\\
+ K_5&819&12{,}144&24{,}870{,}912\\
+\bottomrule
+\end{array}
+\]
+All $25{,}407{,}488$ tests passed. This check is confined to the exchange lemma and plays no role in the proof.
+
+\end{document}
