@@ -49,7 +49,7 @@
 
 \title{A Better-than-2 approximation for Weighted\\
        2-Edge-Connected Spanning Subgraphs}
-
+\author{}
 \date{}
 
 % Status note carried over from the research draft (not typeset):
@@ -73,8 +73,7 @@ general costs.
 
 We give a deterministic polynomial-time algorithm that returns a solution of
 cost at most $(2-\eps)$ times the optimum of a strengthened cut relaxation,
-where $\eps>0$ is an absolute constant. Neither the number of distinct costs nor
-the ratio between positive costs is restricted. The constant $\eps$ is extremely
+where $\eps>0$ is an absolute constant. The constant $\eps$ is extremely
 small, and we have not tried to optimize it.
 
 The proof has two parts, both working at a fixed fractional solution $x$ of
@@ -84,10 +83,16 @@ or it raises the costs to prices $\widehat c\ge c$ under which every spanning
 tree costs more than $(1-h)z$ while $x$ still costs at most $(1+2h)z$. Its main
 tool is a local search over adjacent arborescence packings, controlled by a
 single bound on the graphic rank lost in all adjacent exchanges simultaneously.
-The second part rounds such near-spanning-tree instances. An ascending procedure
-over geometric price bands saves at large component mergers through a matching
-of path terminals, and a dynamic program over the component hierarchy assembles
-cycles when large mergers are rare. Every failure of the rounding exhibits a
+The second part rounds such near-spanning-tree instances. Like Kruskal's
+algorithm, it adds the edges in increasing order of price, grouped into
+geometrically growing price bands. Within a band, several components of the
+edges added so far may join into one component; we call this a \emph{merger}.
+Doubling a spanning tree buys about two edges for each component that joins, so
+we must save a constant fraction at the mergers that carry most of the tree's
+cost. When a merger joins many components, these are typically paths, and a
+matching of their endpoints links them into cycles, which need fewer edges. When
+such large mergers carry little of the cost, a dynamic program over the
+hierarchy of components assembles cycles instead. Every failure of the rounding exhibits a
 violated valid inequality, so the algorithm runs as a round-or-separate scheme
 within the ellipsoid method.
 \end{abstract}
@@ -162,15 +167,15 @@ unrestricted.
 The algorithm has two parts, which we state separately. Call a price vector $d$
 \emph{admissible} if it keeps every zero cost and replaces each positive cost
 $c_e$ by some cost of the input that is at least~$c_e$. Write $M(d)$ for the
-cost of a minimum spanning tree (MST) under prices~$d$. A fractional solution
-$x$ of the cut relaxation, which we call an \emph{ordinary guide}, always
-satisfies $M(d)\le d^\top x$ (\cref{lem:mstbound}). The first part makes this
+cost of a minimum spanning tree (MST) under prices~$d$. Every fractional
+solution $x$ of the cut relaxation, or \emph{cut LP solution}, satisfies
+$M(d)\le d^\top x$ (\cref{lem:mstbound}). The first part makes this
 inequality nearly tight without changing the fractional solution.
 
 \begin{theorem}[Repricing at a fixed fractional solution]\label{thm:reduce}
 Let $0<h\le1/100$ be a fixed rational, and put
 $m_h=\lceil\log_2(250/h^3)\rceil$ and $\eps_h=h^6/(10^{12}m_h^4)$. There is a
-deterministic polynomial-time algorithm that, given an ordinary guide $x$ of
+deterministic polynomial-time algorithm that, given a cut LP solution $x$ of
 cost $z=c^\top x>0$, returns one of the following:
 \begin{enumerate}[label=(\alph*)]
 \item a feasible solution of cost at most $(2-\eps_h)z$;
@@ -185,7 +190,7 @@ tight. Let $\rho$ be the constant from~\eqref{eq:constants}.
 
 \begin{theorem}[Rounding near the spanning tree bound]\label{thm:nearmst}
 Let $g=10^{-35}$ and $C_*=10^{75}/\rho$. There is a deterministic
-polynomial-time algorithm that, given an ordinary guide $x$ and admissible
+polynomial-time algorithm that, given a cut LP solution $x$ and admissible
 prices~$d$, either returns an inequality from the definition of $P_\diamond$ that
 is violated by $x$, or returns a feasible subgraph $H$ with
 \begin{equation}\tag{P}\label{eq:P}
@@ -203,7 +208,7 @@ is tiny compared with~$g$,
 No comparison between the cost of the unknown optimum at the old and at the new
 prices is needed. The inequalities that \cref{thm:nearmst} may separate are
 generated for every admissible price vector, but they constrain the original
-vector of physical labels, and they are valid for every integral solution
+vector of edge labels, and they are valid for every integral solution
 regardless of its cost under~$d$. Every failure therefore yields a separating
 hyperplane for $P_\diamond$, and the ellipsoid method converts the rounding into
 the guarantee of \cref{thm:main} (\cref{sec:combine}).
@@ -226,6 +231,15 @@ the guarantee of \cref{thm:main} (\cref{sec:combine}).
   penalties grow by a factor $1+4L$ per price band over periods of $B$ bands
   (\cref{sec:ascend}). The degree of the polynomial bounding the running time
   is also very large. We have made no attempt to optimize either.
+\item \emph{Lean certificate.} All $45$ numbered results of this paper,
+  including \cref{thm:main,thm:reduce,thm:nearmst}, are stated in Lean~4 with
+  Mathlib, and machine-checked proofs are available at
+  \url{https://github.com/luvogl/2-edge-connected} in the directory
+  \texttt{general}. Each Lean statement records the label of the corresponding
+  result. Polynomial running time refers to deterministic multi-stack Turing
+  machines on binary encodings of rational inputs. The Lake comparator checks
+  that the proofs establish exactly these statements and use only the axioms
+  \texttt{propext}, \texttt{Quot.sound} and \texttt{Classical.choice}.
 \end{itemize}
 
 % ---------------------------------------------------------------------------
@@ -325,8 +339,8 @@ framework~\cite{CFLP00}.
 We describe the main ideas informally. Precise statements follow in
 \cref{sec:prelim,sec:setup,sec:exchange,sec:prices,sec:ascend,sec:local,sec:bank,sec:frontier,sec:combine}.
 After a standard normalization (\cref{lem:normalize}) the free edges form a
-forest. Fix an ordinary guide~$x$, that is, a solution of the cut relaxation
-with unit boxes in which every free edge has value one, and let
+forest. Fix a cut LP solution~$x$, which satisfies the unit boxes and has value one
+on every free edge, and let
 $z=c^\top x>0$.
 
 \paragraph{Two baselines.}
@@ -543,19 +557,19 @@ We write $\OPT$ for the optimum. This model includes augmenting a free forest
 with arbitrarily priced links.
 
 \paragraph{Notation.}
-Write $\delta S$ for the physical labels with exactly one end in $S$. We use $x(F)=\sum_{e\in F}x_e$ and $c(F)=\sum_{e\in F}c_e$. On an arc set the cost counts each direction present. Components include isolated vertices. A bridgeless block is a component left after deleting bridges. A shore is one side of a cut. A guide is a fractional vector indexed by the physical labels.
+Write $\delta S$ for the edge labels with exactly one end in $S$. We use $x(F)=\sum_{e\in F}x_e$ and $c(F)=\sum_{e\in F}c_e$. On an arc set the cost counts each direction present. Components include isolated vertices. A bridgeless block is a component left after deleting bridges. A shore is one side of a cut.
 
 \subsection{The cut relaxation and normalization}\label{sec:cutlp}
 
-\begin{definition}[Ordinary guides]\label{def:ordinary}
-An \emph{ordinary guide} is a vector $x$ indexed by the physical labels that
+\begin{definition}[Cut LP solutions]\label{def:ordinary}
+A \emph{cut LP solution} is a vector $x$ indexed by the edge labels that
 satisfies
 \[
   0\le x_e\le1,\quad x_e=1\ \ (c_e=0),\qquad
   x(\delta S)\ge2\quad(\varnothing\ne S\subsetneq V).
 \]
-We write $z=c^\top x$ for its cost and $z_0$ for the least cost of an ordinary
-guide.
+We write $z=c^\top x$ for its cost and $z_0$ for the least cost of a cut LP
+solution.
 \end{definition}
 
 Ordinary separation uses minimum cuts.
@@ -563,7 +577,7 @@ Ordinary separation uses minimum cuts.
 \begin{lemma}[Normalization]\label{lem:normalize}
 Install every free label. Contract the bridgeless blocks of the free graph and
 discard loops, keeping the identities of all other labels. This preserves the
-integral optimum, the ordinary optimum $z_0$ and the MST cost. A solution lifts
+integral optimum, the cut LP optimum $z_0$ and the MST cost. A solution lifts
 by restoring all free edges. On the quotient the free edges form a forest.
 \end{lemma}
 
@@ -578,7 +592,7 @@ $z_0=0$ the installed edges suffice, so assume $z_0>0$. For any nonnegative
 prices $d$, write $M(d)$ for the MST cost.
 
 \begin{lemma}[Spanning tree bound]\label{lem:mstbound}
-Every ordinary guide $x$ and all nonnegative prices $d$ satisfy
+Every cut LP solution $x$ and all nonnegative prices $d$ satisfy
 $M(d)\le d^\top x$.
 \end{lemma}
 
@@ -637,7 +651,7 @@ tree augmentation, certified by the thin-set price inequalities
 (\cref{lem:cheap}). We then define the relaxation $P_\diamond$.
 
 \subsection{Packings with prescribed marginal upper bounds}\label{sec:packings}
-Bidirect every physical label and fix a root $r$. A \emph{packing} $D$ is the union of two arc-disjoint spanning out-arborescences rooted at $r$. Write $\pi D$ for its undirected projection, keeping each physical label once. It is feasible since each nonempty shore avoiding $r$ has two entering arcs and these cannot be opposite orientations of one label. Thus $c(\pi D)\le c(D)$.
+Bidirect every edge label and fix a root $r$. A \emph{packing} $D$ is the union of two arc-disjoint spanning out-arborescences rooted at $r$. Write $\pi D$ for its undirected projection, keeping each edge label once. It is feasible since each nonempty shore avoiding $r$ has two entering arcs and these cannot be opposite orientations of one label. Thus $c(\pi D)\le c(D)$.
 
 Treat arcs as distinct undirected edges, so opposite orientations become parallel. Let $\mathcal M_1$ be the union of two graphic matroids on them, and $\mathcal M_2$ the partition matroid with head capacities two at each nonroot vertex and zero at $r$.
 
@@ -669,7 +683,7 @@ A cheapest packing therefore gives the ordinary factor two. We can also apply th
 \subsection{Thin-set price inequalities and a cheap tree test}\label{sec:thin}
 
 \begin{definition}[Shadows, up-links and thin sets]\label{def:thin}
-Let $T$ be a spanning tree containing the free forest, rooted at $r$. A physical off-tree label covers the unique tree path between its endpoints. Allow each nonempty subpath as a \emph{shadow}, with the cost of a cheapest realizing label. Every such cost is positive. An up-link joins a vertex to one of its ancestors. Let $U$ be a nonempty family of up-links with edge-disjoint paths. For a set $F$ of shadows let $\drop_U(F)$ be the members of $U$ whose paths are covered by the union of the paths of $F$. Call $F$ thin if at most $\lceil1/\alpha\rceil$ of its paths contain any one vertex, including endpoints. Define
+Let $T$ be a spanning tree containing the free forest, rooted at $r$. An off-tree edge label covers the unique tree path between its endpoints. Allow each nonempty subpath as a \emph{shadow}, with the cost of a cheapest realizing label. Every such cost is positive. An up-link joins a vertex to one of its ancestors. Let $U$ be a nonempty family of up-links with edge-disjoint paths. For a set $F$ of shadows let $\drop_U(F)$ be the members of $U$ whose paths are covered by the union of the paths of $F$. Call $F$ thin if at most $\lceil1/\alpha\rceil$ of its paths contain any one vertex, including endpoints. Define
 \[
  b_T(U)=\min_{\substack{F\ {\rm thin}\\ c(\drop_U(F))>0}}
                  \frac{c(F)}{c(\drop_U(F))}.
@@ -693,14 +707,14 @@ For any feasible integral purchase $O$, its edges outside $T$ cover every tree e
 \end{proof}
 
 \begin{lemma}[Cheap tree test]\label{lem:cheap}
-Let $D$ be a packing and $R$ a set of extra physical labels. Suppose a spanning tree $T\subseteq\pi D\cup R\cup\{e:c_e=0\}$ contains the free forest and for some $a\le u\le1/2$,
+Let $D$ be a packing and $R$ a set of extra edge labels. Suppose a spanning tree $T\subseteq\pi D\cup R\cup\{e:c_e=0\}$ contains the free forest and for some $a\le u\le1/2$,
 \[
  c(T)\le(1-u)z,\qquad c(D)+c(R)\le(2+u^2/100)z .
 \]
 Then one can return a feasible solution of cost at most $(2-u^2/100)z$ or a violated row \eqref{eq:thin} in polynomial time.
 \end{lemma}
 \begin{proof}
-For each arc of $D$ whose physical label is outside $T$, use the up-link from its head to the least common ancestor of its ends if nonempty, as in the packed-tree construction of~\cite{GJT22}. Each fundamental subtree cut has at least two entering arcs in $D$, at most one from its defining label. An entering off-tree arc supplies an up-link covering that tree edge. The initial cover costs at most $c(D)+c(R)-c(T)$ since every paid tree label is accounted for at least once.
+For each arc of $D$ whose edge label is outside $T$, use the up-link from its head to the least common ancestor of its ends if nonempty, as in the packed-tree construction of~\cite{GJT22}. Each fundamental subtree cut has at least two entering arcs in $D$, at most one from its defining label. An entering off-tree arc supplies an up-link covering that tree edge. The initial cover costs at most $c(D)+c(R)-c(T)$ since every paid tree label is accounted for at least once.
 
 Trim overlaps to give disjoint paths. When two up-links overlap in edges, their upper ends are comparable. On the path whose top lies farther from the root, remove the common segment starting at that top, breaking ties arbitrarily. This preserves coverage, never increases cost and decreases total path length. Drop empty paths. Write $w_0$ for the resulting cost.
 If $c(T)+w_0\le (2-u^2/100)z$, finish directly. Otherwise $w_0>(1+u-u^2/100)z$.
@@ -711,7 +725,7 @@ While the remaining references $U$ have cost $w>(1+u/2)z$, test \eqref{eq:thin}.
  \frac{1}{(1-u/8)(1+u/2)}\le1-u/5.
 \]
 Buy any remaining references at the end. At most $n-1$ iterations are needed. The saving relative to $c(T)+w_0$ is at least
-$(u/5)(u/2-u^2/100)z>2u^2z/100$. Replace all shadows by their actual links and pay each physical label only once. The entire tree is covered, so the resulting graph is connected and bridgeless.
+$(u/5)(u/2-u^2/100)z>2u^2z/100$. Replace all shadows by their actual links and pay each edge label only once. The entire tree is covered, so the resulting graph is connected and bridgeless.
 \end{proof}
 
 \subsection{The strengthened relaxation}\label{sec:relaxation}
@@ -750,10 +764,10 @@ The ordinary system is clearly valid. The rows \eqref{eq:thin} are valid by
 \end{proof}
 
 The second family enters the algorithm only through \cref{thm:nearmst}. At any
-ordinary guide and any admissible $d$, it returns either a row of that family
+cut LP solution and any admissible $d$, it returns either a row of that family
 violated at $x$ or a feasible subgraph $H$ satisfying \eqref{eq:P}.
 \Cref{sec:combine} derives this from \cref{prop:ascend,prop:frontier}. A row
-obtained under $d$ constrains the original vector of physical labels. Its
+obtained under $d$ constrains the original vector of edge labels. Its
 validity does not require the comparator to have small cost under $d$.
 
 \section{Exchanges between packed pairs of trees}\label{sec:exchange}
@@ -889,7 +903,7 @@ The second estimate uses $\E m_Y\le z$ and $J-G=m_Y-m_D$. The third follows from
 \end{proof}
 
 \section{Controlling the total increase in price}\label{sec:prices}
-We keep the same guide $x$, the distribution of $Y$, and the terminal $D$ satisfying \eqref{eq:terminalD} and \eqref{eq:mean}. We add cheap sets of labels to $\pi D$. One scan bounds the largest possible relative increase on any label. We then use a fixed number of further scans at different relative increases, regardless of the spread of input prices. These scans bound the guide mass exposed to each increase.
+We keep the same cut LP solution $x$, the distribution of $Y$, and the terminal $D$ satisfying \eqref{eq:terminalD} and \eqref{eq:mean}. We add cheap sets of labels to $\pi D$. One scan bounds the largest possible relative increase on any label. We then use a fixed number of further scans at different relative increases, regardless of the spread of input prices. These scans bound the mass of $x$ exposed to each increase.
 
 \subsection{Selecting extra labels by intervals}
 At threshold $w$ call a part of $\cP_w$ \emph{touched} if an arc of $Y_w$
@@ -914,7 +928,7 @@ $\gamma$, so $\gamma b_\gamma(w)\le2\E g_w$. Integrate and use \eqref{eq:mean}.
 \end{proof}
 
 \paragraph{Scans.}
-Give each eligible physical label $e$ of positive price $p=c_e$ an interval
+Give each eligible edge label $e$ of positive price $p=c_e$ an interval
 $[p,U_e]$ with $U_e\ge p$. Process these labels in nondecreasing order of
 $U_e$. Retain $e$ if its ends are disconnected in $\pi(D_{U_e})$ together with
 the previously retained labels of this scan. A retained label is \emph{active}
@@ -1035,8 +1049,8 @@ Using Lemma~\ref{lem:exception} and $\sum_{j<m}r_j<r_m$ gives
 \end{align*}
 Here $88ma=88h^3/(10^5m)$ and $49r_ma<24500h/(10^5m^2)$. We have proved the following statement without any near-MST hypothesis.
 
-\begin{proposition}[Reduction at a single guide]\label{prop:reduce}
-For fixed rational $0<h\le1/100$ and the parameters in \eqref{eq:params}, there is a deterministic polynomial-time procedure on every ordinary guide $x$. It returns a solution of cost at most $(2-\eps)z$, a violated row \eqref{eq:thin}, or admissible prices satisfying
+\begin{proposition}[Reduction at a single cut LP solution]\label{prop:reduce}
+For fixed rational $0<h\le1/100$ and the parameters in \eqref{eq:params}, there is a deterministic polynomial-time procedure on every cut LP solution $x$. It returns a solution of cost at most $(2-\eps)z$, a violated row \eqref{eq:thin}, or admissible prices satisfying
 \begin{equation}\label{eq:lift}
  M(\price)>(1-h)z,\qquad \price^\top x\le(1+2h)z .
 \end{equation}
@@ -1055,8 +1069,8 @@ $m=\lceil\log_2(250/h^3)\rceil$ in \eqref{eq:params}.
 
 We now prove the two estimates needed for \eqref{eq:P}. The first one saves a fixed fraction of the spanning-tree cost contributed by large mergers. The second, in Section~\ref{sec:frontier}, covers the case where that contribution is small.
 
-Here $c$ is the price vector for the current call, $x$ is an ordinary
-boxed cut vector, $z=c^\top x>0$, and $M$ is the MST price. The free
+Here $c$ is the price vector for the current call, $x$ is a cut LP
+solution, $z=c^\top x>0$, and $M$ is the MST price. The free
 edges have been installed and their bridgeless blocks contracted. We
 use the constants in \eqref{eq:constants} and put $\beta=10^{-14}$.
 The algorithm works from low prices to high prices. It postpones some
@@ -1441,7 +1455,7 @@ is reserved.
 Put $u=10^{-12}$ and let $W'$ be the entire current exterior mass
 on pairs of eligible children admitting complementary choices as
 in Section~\ref{sec:bank}. Every matching two-cycle uses two
-physical labels of such a pair. Thus the expected number $v_2$
+edge labels of such a pair. Thus the expected number $v_2$
 of its vertices, summed over all two-cycles, is at most $W'$.
 If $W'\le(1-u)r$, the saving estimate in \eqref{eq:10} gains at
 least $0.1ur$ in expectation before the open-chain and
@@ -1583,7 +1597,7 @@ cut~\cite{Gom58,Chv73} of the ordinary rows.
 \end{lemma}
 
 \begin{proof}
-All transfers use physical labels on original cuts. The tests on
+All transfers use edge labels on original cuts. The tests on
 $x$ determine which shifts have proper shores and which labels
 to include. These combinatorial facts remain fixed for a comparison
 vector $y$. In particular no numerical eligibility or flag condition
@@ -1677,7 +1691,7 @@ $10^{33}/\rho$. This proves \eqref{eq:ordinary-full}.
 \section{Local constructions for large mergers}\label{sec:local}
 
 We justify the matching and path purchases of Section~\ref{sec:ascend}.
-All counts here are numbers of physical labels in a single band.
+All counts here are numbers of edge labels in a single band.
 A bank is the set of current labels between a given pair of old components.
 A label is \emph{absorbed} when its ends belong to the same bridgeless block
 of the working quotient. Equivalently, no cut of size at most one separates
@@ -1784,7 +1798,7 @@ degree exceeds its demand. A decrease removes at least its own amount of
 positive overload, so $y(A)\ge x(A)-P$. Set
 $l_v=d_v-y(\delta_A v)$, giving $\sum_v l_v\le2P$.
 
-Make $b_v$ slots for each terminal block. For each physical label $e=uv$
+Make $b_v$ slots for each terminal block. For each edge label $e=uv$
 make two private vertices $a_e,b_e$, an edge between them, edges from
 $a_e$ to all slots of $u$ and edges from $b_e$ to all slots of $v$.
 Give the middle edge value $1-y_e$ and distribute $y_e$ equally among
@@ -1803,7 +1817,7 @@ slots of an isolate $v$, their incident crossing mass alone is
 $y(\delta_A v)/2\ge1-(r_v(x)+l_v)/2$. Otherwise let $U$ consist of
 the terminal blocks whose slots are in $S$. A gadget with terminals
 on the same side and split private vertices contributes at least one.
-In the remaining case let $J$ consist of crossing physical labels
+In the remaining case let $J$ consist of crossing edge labels
 whose private vertices are split. Then $b(U)+|J|$ is odd, and
 \[
  Y(\delta S)\ \ge\
@@ -1830,7 +1844,7 @@ matching edge plus its indicator of selection. Since $Y$ has mass
 $|A|+y(A)$, the expected number of selections is at least
 $y(A)-(2R+3P)/2$. The selection probability of $e$ is at most $y_e$
 by summing the marginals on just one side of the gadget. This also
-prevents two slots from using the same physical label twice.
+prevents two slots from using the same edge label twice.
 \end{proof}
 
 \subsection{Sparse certificates and long intervals}
@@ -2263,7 +2277,7 @@ For disjoint vertex sets $X,Y$ let $u(X,Y)$ denote the mass joining them.
 
 \begin{definition}[States]\label{def:state}
 A proper nonsingleton cluster $C$ may have a state if
-$u(\delta C)\le 2.01$. Specify two distinct physical labels leaving $C$.
+$u(\delta C)\le 2.01$. Specify two distinct edge labels leaving $C$.
 The state stores a connected purchase internal to $C$ which becomes
 bridgeless upon adding one virtual edge between the two inside endpoints.
 The virtual edge may be a loop. The price excludes the two specified
@@ -2281,7 +2295,7 @@ It cannot contain both ends of the virtual edge of $C$. Let $g_F$ be
 the least stored state price plus the prices of its two witnessing
 exits insofar as they are internal to $C$. Disallow the stop if there is
 no such state. Put $g_F=0$ at singletons. Write $Q(\mathcal F)$ for
-the physical labels joining distinct members of a frontier $\mathcal F$
+the edge labels joining distinct members of a frontier $\mathcal F$
 inside $C$, and $z_Q=\sum_{e\in Q(\mathcal F)} d_e u_e$.
 \end{definition}
 
@@ -2300,7 +2314,7 @@ given. If no construction is found the state may be left unavailable.
 
 \begin{proof}
 \emph{Detecting cuts that need a bypass.}
-For this calculation alone, subdivide every physical label $f$ internal
+For this calculation alone, subdivide every edge label $f$ internal
 to $C$ with $u_f\ge0.98$ by a vertex $v_f$, giving both halves value
 $u_f$. Attach $v_f$ to the hierarchy as an extra leaf at $a(f)$.
 An original cluster contains $v_f$ exactly when it contains both
@@ -2391,7 +2405,7 @@ the member itself. The ancestor property puts its two shores on opposite
 sides of its representative. A member between two others thus separates
 them. The claim is vacuous for at most two members.
 
-In this order the partitions bypassed by any fixed physical label are
+In this order the partitions bypassed by any fixed edge label are
 consecutive. For three in order, the two outward shores at the first
 and last are disjoint and are contained in opposite shores at the
 middle, by the pairwise containment. A label bypassing both outer
@@ -2473,7 +2487,7 @@ $V'$. For disjoint nonempty shores $S,T$ it requires crossing value at
 least $2-|V'\setminus(S\cup T)|$. The factor-two iterative rounding
 theorem of Fleischer, Jain and Williamson~\cite{FJW06} for vertex
 requirements at most two thus costs at most
-$2\cdot4\cdot200 z_Q=1600z_Q$. Project the copies onto their physical
+$2\cdot4\cdot200 z_Q=1600z_Q$. Project the copies onto their edge
 labels, buying each at most once. Connectivity after any required vertex
 deletion is preserved by projection. The first purchase separately
 guarantees physical edge redundancy. The combined rounding cost is at
@@ -2509,10 +2523,10 @@ Consequently
 All terms are nonnegative. Further,
 $p_{\mathrm{par}(A)}\le 2(p_{\mathrm{par}(A)}-p_A)/(q-1)$ by grid spacing.
 
-Choose $u$ as an ordinary boxed cut optimum at prices $d$, using fixed
+Choose $u$ as an optimal cut LP solution at prices $d$, using fixed
 deterministic tie breaking. Compute the states from the leaves upwards.
 At each state try Lemma~\ref{lem:frontierlocal}. For arity at most $L$
-also enumerate up to $b_C$ physical interchild labels which, together
+also enumerate up to $b_C$ interchild edge labels which, together
 with the virtual edge when present, form a connected degree-two graph
 on the children. Allow a two-edge cycle but no virtual loop. Each child
 must admit the two specified incident labels, interpreting the ends of
@@ -2608,10 +2622,10 @@ Use Proposition~\ref{prop:frontier} at $d'$, with $\lambda=10^7 L/(q-1)=10^{77}$
 This too implies \eqref{eq:P} since $\rho\le10^{-105}$ and $d\le d'$. This is the only use of the local near-MST constructions in the reduction.
 \end{proof}
 
-\subsection{Rounding at a single guide}\label{sec:oracle}
+\subsection{Rounding at a single cut LP solution}\label{sec:oracle}
 
 \begin{lemma}[Rounding oracle]\label{lem:oracle}
-Let $x$ be an ordinary guide of positive cost $z=c^\top x$. In polynomial time,
+Let $x$ be a cut LP solution of positive cost $z=c^\top x$. In polynomial time,
 \cref{alg:guide} returns either a feasible solution $H$ with
 $c(H)\le(2-\eps)z$ or an inequality valid for $P_\diamond$ that is violated
 by~$x$.
@@ -2632,7 +2646,7 @@ cost. In each step it stops as soon as a solution meeting the target or a
 violated inequality is obtained.
 
 \begin{algorithm}[t]
-\caption{Rounding at an ordinary guide $x$ with $z=c^\top x>0$}\label{alg:guide}
+\caption{Rounding at a cut LP solution $x$ with $z=c^\top x>0$}\label{alg:guide}
 \begin{algorithmic}[1]
 \State Choose one root. Compute the distribution of Lemma~\ref{lem:packing} and a minimum-cost packing. Test its projection using the directed cost bound.
 \State Perform the moves of Section~\ref{sec:exchange}. If the terminal packing has $m_D\le(1-a)z$, apply Lemma~\ref{lem:cheap} with no additional paid labels.
@@ -2641,7 +2655,7 @@ violated inequality is obtained.
 \end{algorithmic}
 \end{algorithm}
 
-For every solution returned, lift the physical labels to their original endpoints and restore the free edges. All choices of a matching or a packing from a distribution use an explicit polynomial list. The integrations bound costs and counts. Comparisons in the algorithm itself use rational arithmetic.
+For every solution returned, lift the edge labels to their original endpoints and restore the free edges. All choices of a matching or a packing from a distribution use an explicit polynomial list. The integrations bound costs and counts. Comparisons in the algorithm itself use rational arithmetic.
 
 \subsection{Exact objective search}\label{sec:search}
 
