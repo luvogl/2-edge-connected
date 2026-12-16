@@ -12,24 +12,32 @@
 \usepackage[noend]{algpseudocode}
 \usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=green!40!black,urlcolor=blue!55!black,hypertexnames=false]{hyperref}
 \usepackage[capitalise,nameinlink,noabbrev]{cleveref}
+\usepackage{aliascnt}
 
-\hypersetup{pdftitle={A Better-than-2 approximation for Weighted 2-Edge-Connected Spanning Subgraphs}}
+\hypersetup{pdftitle={A Better-than-2 Approximation for Weighted 2-Edge-Connected Spanning Subgraphs}}
 
 % ---------------------------------------------------------------------------
 % Theorem environments
 % ---------------------------------------------------------------------------
+% Each environment gets its own alias of the theorem counter, so that
+% \cref names it correctly even where cleveref's theorem hook is unavailable.
+% Registering the section reset lets cleveref sort references across sections.
+\newcommand{\sharedtheorem}[2]{%
+  \newaliascnt{#1}{theorem}\newtheorem{#1}[#1]{#2}\aliascntresetthe{#1}%
+  \counterwithin*{#1}{section}}
 \theoremstyle{plain}
 \newtheorem{theorem}{Theorem}[section]
-\newtheorem{lemma}[theorem]{Lemma}
-\newtheorem{proposition}[theorem]{Proposition}
-\newtheorem{corollary}[theorem]{Corollary}
-\newtheorem{claim}[theorem]{Claim}
+\sharedtheorem{lemma}{Lemma}
+\sharedtheorem{proposition}{Proposition}
+\sharedtheorem{corollary}{Corollary}
+\sharedtheorem{claim}{Claim}
 \theoremstyle{definition}
-\newtheorem{definition}[theorem]{Definition}
+\sharedtheorem{definition}{Definition}
 \theoremstyle{remark}
-\newtheorem{remark}[theorem]{Remark}
+\sharedtheorem{remark}{Remark}
 
 \crefname{algorithm}{Algorithm}{Algorithms}
+\crefname{claim}{Claim}{Claims}
 \numberwithin{equation}{section}
 \allowdisplaybreaks[2]
 
@@ -47,9 +55,13 @@
 \newcommand{\price}{\widehat c}
 \newcommand{\eps}{\varepsilon}
 
-\title{A Better-than-2 approximation for Weighted\\
-       2-Edge-Connected Spanning Subgraphs}
-\author{}
+\title{A Better-than-2 Approximation for Weighted\\
+       2-Edge-Connected Spanning Subgraphs\thanks{The proofs in this paper
+       were found by AI models and are formally verified in Lean~4. The text of this document
+       was written by an AI model. The
+       formalization is at \url{https://github.com/luvogl/2-edge-connected}.}}
+\author{Lukas Vogl\\[2pt]
+        {\normalsize EPFL}}
 \date{}
 
 % Status note carried over from the research draft (not typeset):
@@ -64,12 +76,10 @@
 In the weighted $2$-edge-connected spanning subgraph problem ($2$-ECSS) we are
 given an undirected multigraph with nonnegative edge costs, and we seek a
 cheapest spanning subgraph that remains connected after the deletion of any
-single edge. Edges of cost zero model an existing network. Hence the problem is
-equivalent to weighted forest augmentation, and it contains weighted tree
-augmentation and matching augmentation as special cases. A factor of~$2$
-follows from packing two arborescences or from iterative rounding. It has been
-improved for several special cases, but to the best of our knowledge not for
-general costs.
+single edge. Edges of cost zero model an existing network. Forest augmentation
+is the special case of $2$-ECSS with costs in $\{0,1\}$, and weighted tree
+augmentation is a special case as well. A factor of~$2$ follows from packing two
+arborescences or from iterative rounding.
 
 We give a deterministic polynomial-time algorithm that returns a solution of
 cost at most $(2-\eps)$ times the optimum of a strengthened cut relaxation,
@@ -87,14 +97,20 @@ The second part rounds such near-spanning-tree instances. Like Kruskal's
 algorithm, it adds the edges in increasing order of price, grouped into
 geometrically growing price bands. Within a band, several components of the
 edges added so far may join into one component; we call this a \emph{merger}.
-Doubling a spanning tree buys about two edges for each component that joins, so
-we must save a constant fraction at the mergers that carry most of the tree's
-cost. When a merger joins many components, these are typically paths, and a
-matching of their endpoints links them into cycles, which need fewer edges. When
-such large mergers carry little of the cost, a dynamic program over the
-hierarchy of components assembles cycles instead. Every failure of the rounding exhibits a
-violated valid inequality, so the algorithm runs as a round-or-separate scheme
-within the ellipsoid method.
+A merger is \emph{large} if it joins more than a fixed constant number of
+components, and \emph{small} otherwise. Doubling a spanning tree buys about two
+edges for each component that joins, so we must save a constant fraction at
+mergers that carry a constant fraction of the tree's price. There are two
+cases. If the large mergers carry a constant fraction of this price, we save at
+them: the components joined by a large merger are typically paths, and a
+matching of their endpoints links them into cycles, so that a cycle through $r$
+components needs $r+2$ edges instead of~$2r$. Otherwise almost all of the price
+lies at small mergers. A small merger joins only a bounded number of
+components, so a dynamic program over the hierarchy of components can enumerate
+the cycles through them and pay for each cycle only once, and the large mergers
+are rounded at a loss proportional to their small share of the price. Every
+failure of the rounding exhibits a violated valid inequality, so the algorithm
+runs as a round-or-separate scheme within the ellipsoid method.
 \end{abstract}
 
 \thispagestyle{empty}
@@ -124,19 +140,19 @@ Edges of cost zero model parts of the network that are already installed, and
 they make the problem considerably richer. After buying them and contracting
 their bridgeless blocks, the remaining zero-cost edges form a forest, the
 \emph{free forest}, and the task is to augment it by a cheapest set of
-positive-cost edges to a $2$-edge-connected graph. Thus weighted $2$-ECSS is
-equivalent to the weighted \emph{forest augmentation problem}. The tree
-augmentation problem (TAP) is the special case in which the free forest is a
-spanning tree, and the matching augmentation problem~\cite{CDGKN20} is the
-special case in which the zero-cost edges form a matching and all other edges
-have unit cost.
+positive-cost edges to a $2$-edge-connected graph. The \emph{forest augmentation
+problem} is the special case of $2$-ECSS with costs in $\{0,1\}$, and the
+matching augmentation problem~\cite{CDGKN20} is its further special case in
+which the zero-cost edges form a matching. The weighted tree augmentation
+problem (TAP) is the special case of $2$-ECSS in which the free forest is a
+spanning tree and the other costs are arbitrary.
 
 Over the last decade the factor~$2$ has been improved for several special
 cases: for TAP, first with bounded and eventually with arbitrary
 costs~\cite{Adj19,FGKS18,TZ21,TZ22,CDKS26}; for connectivity
 augmentation~\cite{BGJ20,CTZ21,TZ23}; for matching
-augmentation~\cite{CDGKN20,CCDZ23,GHM23,BDS22} and, more generally, for costs
-in $\{0,1\}$, where the free forest is arbitrary~\cite{GJT22}; and, very
+augmentation~\cite{CDGKN20,CCDZ23,GHM23,BDS22} and, more generally, for forest
+augmentation~\cite{GJT22}; and, very
 recently, for positive costs of bounded ratio~\cite{HK26}. For general costs, however,
 factor~$2$ has remained the best known.
 
@@ -296,7 +312,7 @@ improvements~\cite{CTZ21} and an extension to weighted instances~\cite{TZ23}.
 
 \paragraph{Forest and matching augmentation.}
 Grandoni, Jabal Ameli and Traub~\cite{GJT22} gave the first approximation
-below~$2$ for forest augmentation with unit link costs, that is, for $2$-ECSS
+below~$2$ for forest augmentation, that is, for $2$-ECSS
 with costs in $\{0,1\}$. Their algorithm relies on a better-than-$2$
 approximation for path augmentation, the case in which the free forest
 consists of paths, and Hommelsheim~\cite{Hom26} improved the factor for paths
@@ -553,8 +569,8 @@ Parallel edges have distinct labels, and we also call the edges labels. A label
 of cost zero is \emph{free}. A set $H\subseteq E$ is \emph{feasible} if $(V,H)$ is
 connected and remains connected after the deletion of any single edge.
 Equivalently, every nonempty proper cut contains at least two purchased labels.
-We write $\OPT$ for the optimum. This model includes augmenting a free forest
-with arbitrarily priced links.
+We write $\OPT$ for the optimum. Forest augmentation is the special case with
+costs in $\{0,1\}$.
 
 \paragraph{Notation.}
 Write $\delta S$ for the edge labels with exactly one end in $S$. We use $x(F)=\sum_{e\in F}x_e$ and $c(F)=\sum_{e\in F}c_e$. On an arc set the cost counts each direction present. Components include isolated vertices. A bridgeless block is a component left after deleting bridges. A shore is one side of a cut.
@@ -2679,9 +2695,8 @@ All iteration counts are polynomial in the input length for the fixed constants.
 \section{Concluding remarks}\label{sec:conclusion}
 % ===========================================================================
 
-We showed that the factor~$2$ for weighted $2$-ECSS, equivalently for weighted
-forest augmentation, can be beaten for arbitrary nonnegative costs, relative to
-the strengthened relaxation $P_\diamond$. The proof separates two tasks.
+We showed that the factor~$2$ for weighted $2$-ECSS can be beaten for arbitrary
+nonnegative costs, relative to the strengthened relaxation $P_\diamond$. The proof separates two tasks.
 \Cref{thm:reduce} raises the costs at a fixed fractional solution until it is
 close to the spanning tree bound, and \cref{thm:nearmst} rounds at such prices.
 Several questions remain.
